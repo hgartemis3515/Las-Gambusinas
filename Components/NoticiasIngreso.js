@@ -312,7 +312,7 @@ export default function NoticiasIngreso() {
     const onTemporal = (aviso) => {
       const destinos = aviso?.destinos;
       const paraMozos = !Array.isArray(destinos) || destinos.length === 0 || destinos.includes('mozos');
-      if (aviso && aviso.titulo && paraMozos) setFlash(aviso);
+      if (aviso && (aviso.titulo || aviso.cuerpoHtml) && paraMozos) setFlash(aviso);
     };
     socket.on('noticia-publicada', onNueva);
     socket.on('noticia-temporal', onTemporal);
