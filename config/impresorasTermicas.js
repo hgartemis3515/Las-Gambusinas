@@ -21,6 +21,13 @@ export function ipImpresoraValida(ip) {
 }
 
 function normalizar(raw) {
+  if (raw?.origen === 'servidor') {
+    return {
+      cocina: { modelo: 'TM-m30III', ip: String(raw?.cocina?.ip ?? '').trim() },
+      caja: { modelo: 'TM-m30II', ip: String(raw?.caja?.ip ?? '').trim() },
+      origen: 'servidor',
+    };
+  }
   let cocinaIp = String(raw?.cocina?.ip == null ? IMPRESORAS_DEFAULT.cocina.ip : raw.cocina.ip).trim();
   let cajaIp = String(raw?.caja?.ip == null ? IMPRESORAS_DEFAULT.caja.ip : raw.caja.ip).trim();
   if (cocinaIp === PAR_ANTERIOR.cocina && cajaIp === PAR_ANTERIOR.caja) {
@@ -81,6 +88,20 @@ export async function ipsParaImprimir() {
     }
   } catch {
     desdeServidor = false;
+  }
+  if (desdeServidor) {
+    const distinta = ipCocina !== String(local?.cocina?.ip || '').trim()
+      || ipCaja !== String(local?.caja?.ip || '').trim()
+      || local?.origen !== 'servidor';
+    if (distinta) {
+      try {
+        await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({
+          origen: 'servidor',
+          cocina: { modelo: 'TM-m30III', ip: ipCocina },
+          caja: { modelo: 'TM-m30II', ip: ipCaja },
+        }));
+      } catch { /* la impresión sigue con la IP del servidor */ }
+    }
   }
   return { ipCocina, ipCaja, detenerCocina, detenerCaja, desdeServidor };
 }

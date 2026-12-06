@@ -862,6 +862,17 @@ export const mensajeBloqueoCocina = (comanda, platoItem = null) => {
   return 'Esta comanda o plato está en preparación en cocina y no puede modificarse.';
 };
 
+/** Para llevar que aún no tiene ticket aprobado: no entra a cocina. */
+export const comandaParaLlevarAntesDePagar = (comanda) => {
+  const platos = (comanda?.platos || []).filter((p) => p && p.eliminado !== true && p.anulado !== true);
+  if (!platos.length) return false;
+  const soloLlevar = platos.every((p) => p.tipoServicio === 'para_llevar' || p.paraLlevar === true);
+  if (!soloLlevar) return false;
+  return platos.every((p) => String(p.pagoAdelantado?.estadoTicket || '').toLowerCase() !== 'aprobado');
+};
+
+export const MENSAJE_PARA_LLEVAR_SIN_PAGO = 'Este pedido para llevar aún no está pagado. Solo el backend puede eliminar platos o la comanda.';
+
 export const obtenerErrorBloqueoCocina = (error) => {
   const data = error?.response?.data;
   if (data?.codigo === 'COMANDA_TOMADA_COCINA' || data?.message?.includes('preparad')) {

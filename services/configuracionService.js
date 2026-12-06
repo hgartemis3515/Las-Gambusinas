@@ -145,6 +145,16 @@ export const imprimirComandaHabilitadoMozos = async () => {
  *
  * @returns {Promise<boolean>}
  */
+/** Para llevar sin pago: el mozo no elimina plato ni comanda. Default activo. */
+export const bloquearEliminarParaLlevarSinPagoMozos = async () => {
+    try {
+        const config = await obtenerConfiguracion();
+        return config?.mozos?.bloquearEliminarParaLlevarSinPago !== false;
+    } catch (e) {
+        return true;
+    }
+};
+
 export const editarEliminarTomadasPorCocinaHabilitadoMozos = async () => {
     try {
         const config = await obtenerConfiguracion();
@@ -364,6 +374,7 @@ export default {
     getConfiguracionPorDefecto,
     imprimirComandaHabilitadoMozos,
     editarEliminarTomadasPorCocinaHabilitadoMozos,
+    bloquearEliminarParaLlevarSinPagoMozos,
     minutosEntregaAutomaticaMozos,
     permitirCrearReservasMozos,
     entregarPlatoEnteroAbsolutoCocina,

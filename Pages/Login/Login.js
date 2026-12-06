@@ -30,6 +30,7 @@ import Animated, {
   FadeIn,
 } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
+import * as Device from "expo-device";
 import { LOGIN_AUTH_API } from "../../apiConfig";
 import { colors } from "../../constants/colors";
 import { useOrientation } from "../../hooks/useOrientation";
@@ -49,6 +50,18 @@ import {
 } from "../../utils/authSession";
 import { EVT_MOZO_SESSION } from "../../context/DensidadOrdenesContext";
 import { useCatalogoPlatos } from "../../context/CatalogoPlatosContext";
+
+const DEVICE_ID_KEY = "gambusinasDeviceId";
+
+async function datosDispositivoMozos() {
+  let deviceId = await AsyncStorage.getItem(DEVICE_ID_KEY);
+  if (!deviceId) {
+    deviceId = `moz-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+    await AsyncStorage.setItem(DEVICE_ID_KEY, deviceId);
+  }
+  const deviceName = [Device.brand, Device.modelName].filter(Boolean).join(" ") || Platform.OS;
+  return { deviceId, deviceName, plataforma: Platform.OS };
+}
 
 // Componente de partículas flotantes
 const FloatingParticle = ({ delay = 0, screenHeight, screenWidth }) => {
@@ -513,12 +526,14 @@ const Login = () => {
         ? apiConfig.getEndpoint('/admin/mozos/auth')
         : apiConfig.baseURL + '/admin/mozos/auth';
 
+      const device = await datosDispositivoMozos();
       const response = await axios.post(
         loginURL,
         {
           username: nombre.trim(),
           password: dni.trim(),
           rememberMe,
+          ...device,
         },
         {
           timeout: 15000,

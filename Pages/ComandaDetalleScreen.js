@@ -32,7 +32,7 @@ import { useCatalogoPlatos } from '../context/CatalogoPlatosContext';
 import { themeLight } from '../constants/theme';
 import { COMANDASEARCH_API_GET, COMANDA_API, apiConfig } from '../apiConfig';
 import { getFallbackApiBase } from '../config/envDefaults';
-import { separarPlatosEditables, filtrarPlatosPorEstado, detectarPlatosPreparados, validarEliminacionCompleta, obtenerColoresEstadoAdaptados, filtrarComandasActivas, acotarComandasAlCicloActual, rutasComandasSegunEstadoMesa, aplicarPedidoSinVaciar, comandaBloqueadaPorCocina, comandaTomadaPorCocina, platoBloqueadoPorCocina, mensajeBloqueoCocina, obtenerErrorBloqueoCocina, esEstadoPlatoPreCocina, esEstadoPlatoYaPreparados, estadoVisualPlatoDetalle, numeroComandaVisible } from '../utils/comandaHelpers';
+import { separarPlatosEditables, filtrarPlatosPorEstado, detectarPlatosPreparados, validarEliminacionCompleta, obtenerColoresEstadoAdaptados, filtrarComandasActivas, acotarComandasAlCicloActual, rutasComandasSegunEstadoMesa, aplicarPedidoSinVaciar, comandaBloqueadaPorCocina, comandaTomadaPorCocina, platoBloqueadoPorCocina, mensajeBloqueoCocina, obtenerErrorBloqueoCocina, esEstadoPlatoPreCocina, esEstadoPlatoYaPreparados, estadoVisualPlatoDetalle, numeroComandaVisible, comandaParaLlevarAntesDePagar, MENSAJE_PARA_LLEVAR_SIN_PAGO } from '../utils/comandaHelpers';
 import { reducirRespuestasCicloMesa } from '../utils/cicloComandasMesa';
 import { extraerComandaDeEventoSocket } from '../utils/socketComandaPatch';
 import { mesaOcupadaPorOtroMozo, mensajeMesaOtroMozo, mozoAsignadoEnComandas } from '../utils/accesoMesaMozo';
@@ -265,6 +265,7 @@ const ComandaDetalleScreen = ({ route, navigation }) => {
   const [configMoneda, setConfigMoneda] = useState(null);
   // Regla cocina: por defecto bloqueo activo (config desmarcada)
   const [permitirEditarEliminarTomadas, setPermitirEditarEliminarTomadas] = useState(false);
+  const [bloquearEliminarParaLlevar, setBloquearEliminarParaLlevar] = useState(true);
   const [minutosEntregaAuto, setMinutosEntregaAuto] = useState(15);
   const [tickEntrega, setTickEntrega] = useState(0);
   
@@ -385,14 +386,16 @@ const ComandaDetalleScreen = ({ route, navigation }) => {
   useEffect(() => {
     const loadConfiguracion = async () => {
       try {
-        const [config, permitirTomadas, minutosEntrega] = await Promise.all([
+        const [config, permitirTomadas, minutosEntrega, bloquearLlevar] = await Promise.all([
           configuracionService.obtenerConfigMoneda(true),
           configuracionService.editarEliminarTomadasPorCocinaHabilitadoMozos(),
-          configuracionService.minutosEntregaAutomaticaMozos(true)
+          configuracionService.minutosEntregaAutomaticaMozos(true),
+          configuracionService.bloquearEliminarParaLlevarSinPagoMozos()
         ]);
         setConfigMoneda(config);
         setPermitirEditarEliminarTomadas(permitirTomadas);
         setMinutosEntregaAuto(minutosEntrega);
+        setBloquearEliminarParaLlevar(bloquearLlevar);
       } catch (error) {
         console.error('Error cargando configuración de moneda:', error);
       }
@@ -400,12 +403,14 @@ const ComandaDetalleScreen = ({ route, navigation }) => {
     loadConfiguracion();
     return configuracionService.subscribeCambio(async () => {
       try {
-        const [config, minutosEntrega] = await Promise.all([
+        const [config, minutosEntrega, bloquearLlevar] = await Promise.all([
           configuracionService.obtenerConfigMoneda(),
-          configuracionService.minutosEntregaAutomaticaMozos()
+          configuracionService.minutosEntregaAutomaticaMozos(),
+          configuracionService.bloquearEliminarParaLlevarSinPagoMozos()
         ]);
         setConfigMoneda(config);
         setMinutosEntregaAuto(minutosEntrega);
+        setBloquearEliminarParaLlevar(bloquearLlevar);
       } catch (e) {
         console.warn('No se pudo refrescar configuración:', e?.message);
       }
@@ -1161,8 +1166,12 @@ const ComandaDetalleScreen = ({ route, navigation }) => {
   const platosEntregados = todosLosPlatos.filter(p => p.estado === 'entregado');
   
   const puedeEditar = platosEnPedidoSinBloqueoCocina.length > 0;
-  const puedeEliminarPlatos = platosEnPedidoSinBloqueoCocina.length > 0;
+  const detalleParaLlevarSinPago = bloquearEliminarParaLlevar
+    && comandas.length > 0
+    && comandas.every(comandaParaLlevarAntesDePagar);
+  const puedeEliminarPlatos = platosEnPedidoSinBloqueoCocina.length > 0 && !detalleParaLlevarSinPago;
   const puedeEliminarComanda = comandas.length > 0
+    && !detalleParaLlevarSinPago
     && !['pagado', 'completado', 'cancelado'].includes(String(comandas[0].status || '').toLowerCase())
     && !hayBloqueoCocinaEnComandas
     && todosLosPlatos.some(p => esEstadoPlatoPreCocina(p.estado))
@@ -2139,6 +2148,10 @@ const ComandaDetalleScreen = ({ route, navigation }) => {
   };
   
   const handleEliminarPlatos = () => {
+    if (detalleParaLlevarSinPago) {
+      Alert.alert('Para llevar sin pago', MENSAJE_PARA_LLEVAR_SIN_PAGO, [{ text: 'Entendido' }]);
+      return;
+    }
     if (!puedeEliminarPlatos) {
       const comandaBloq = comandas.find(c => comandaBloqueadaPorCocina(c, permitirEditarEliminarTomadas));
       Alert.alert('En preparación', mensajeBloqueoCocina(comandaBloq || comandas[0]), [{ text: 'Entendido' }]);
@@ -2377,6 +2390,10 @@ const ComandaDetalleScreen = ({ route, navigation }) => {
   };
   
   const handleEliminarComanda = () => {
+    if (detalleParaLlevarSinPago) {
+      Alert.alert('Para llevar sin pago', MENSAJE_PARA_LLEVAR_SIN_PAGO, [{ text: 'Entendido' }]);
+      return;
+    }
     if (!puedeEliminarComanda) {
       if (hayBloqueoCocinaEnComandas) {
         const comandaBloq = comandas.find(c => comandaBloqueadaPorCocina(c, false));
