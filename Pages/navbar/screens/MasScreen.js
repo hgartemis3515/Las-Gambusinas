@@ -37,7 +37,7 @@ import {
   registerPushAfterLogin,
   isExpoGoPushLimited,
 } from "../../../services/pushNotifications";
-import { clearAuthSession } from "../../../utils/authSession";
+import { avisarCierreSesion, clearAuthSession } from "../../../utils/authSession";
 
 /** Etiqueta de rol legible para personal de sala */
 function formatRolLabel(rol) {
@@ -250,6 +250,7 @@ const MasScreen = () => {
           style: "destructive",
           onPress: async () => {
             try {
+              await avisarCierreSesion();
               await clearAuthSession();
               updateToken(null);
               navigation.replace("Login");

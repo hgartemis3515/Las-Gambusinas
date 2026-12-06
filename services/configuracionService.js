@@ -138,13 +138,6 @@ export const imprimirComandaHabilitadoMozos = async () => {
     }
 };
 
-/**
- * Si true, los mozos pueden editar/eliminar comandas o platos tomados por cocina.
- * Por defecto false (config desmarcada): protección activa — mozo bloqueado si hay procesandoPor.
- * Backend: configuracionSistema.mozos.permitirEditarEliminarTomadasPorCocina.
- *
- * @returns {Promise<boolean>}
- */
 /** Para llevar sin pago: el mozo no elimina plato ni comanda. Default activo. */
 export const bloquearEliminarParaLlevarSinPagoMozos = async () => {
     try {
@@ -155,6 +148,10 @@ export const bloquearEliminarParaLlevarSinPagoMozos = async () => {
     }
 };
 
+/**
+ * Si true, los mozos pueden editar/eliminar comandas o platos tomados por cocina.
+ * Por defecto false. Backend: mozos.permitirEditarEliminarTomadasPorCocina.
+ */
 export const editarEliminarTomadasPorCocinaHabilitadoMozos = async () => {
     try {
         const config = await obtenerConfiguracion();

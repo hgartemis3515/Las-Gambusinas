@@ -54,13 +54,17 @@ import { useCatalogoPlatos } from "../../context/CatalogoPlatosContext";
 const DEVICE_ID_KEY = "gambusinasDeviceId";
 
 async function datosDispositivoMozos() {
-  let deviceId = await AsyncStorage.getItem(DEVICE_ID_KEY);
-  if (!deviceId) {
-    deviceId = `moz-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-    await AsyncStorage.setItem(DEVICE_ID_KEY, deviceId);
+  try {
+    let deviceId = await AsyncStorage.getItem(DEVICE_ID_KEY);
+    if (!deviceId) {
+      deviceId = `moz-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+      await AsyncStorage.setItem(DEVICE_ID_KEY, deviceId);
+    }
+    const deviceName = [Device.brand, Device.modelName].filter(Boolean).join(" ") || Platform.OS;
+    return { deviceId, deviceName, plataforma: Platform.OS };
+  } catch {
+    return { plataforma: Platform.OS };
   }
-  const deviceName = [Device.brand, Device.modelName].filter(Boolean).join(" ") || Platform.OS;
-  return { deviceId, deviceName, plataforma: Platform.OS };
 }
 
 // Componente de partículas flotantes

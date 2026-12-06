@@ -18,7 +18,7 @@ import { CommonActions, useNavigation } from '@react-navigation/native';
 import apiConfig from '../config/apiConfig';
 import { getFallbackApiBase, normalizarUrlApi } from '../config/envDefaults';
 import { useSocket } from '../context/SocketContext';
-import { clearAuthSession, isSameServer } from '../utils/authSession';
+import { avisarCierreSesion, clearAuthSession, isSameServer } from '../utils/authSession';
 
 /**
  * Modal de Configuración de Servidor - Patrón Profesional
@@ -186,6 +186,7 @@ const SettingsModal = ({ visible, onClose, logoutOnServerChange = false }) => {
       setIsConfigured(true);
 
       if (serverChanged && (authToken || logoutOnServerChange)) {
+        await avisarCierreSesion();
         await clearAuthSession();
         if (typeof updateToken === 'function') updateToken(null);
         Alert.alert(

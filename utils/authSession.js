@@ -1,5 +1,8 @@
-import { Alert } from 'react-native';
+import { Alert, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Device from 'expo-device';
+import axios from '../config/axiosConfig';
+import apiConfig from '../config/apiConfig';
 import { navigationRef } from '../navigationRef';
 import { isJwtExpired } from './jwtExpiry';
 
@@ -30,6 +33,28 @@ let logoutInFlight = false;
 export function subscribeSessionCleared(fn) {
   sessionClearedListeners.add(fn);
   return () => sessionClearedListeners.delete(fn);
+}
+
+/** Avisa el cierre antes de borrar el token. Si falla, la sesión local igual se cierra. */
+export async function avisarCierreSesion() {
+  try {
+    const token = await AsyncStorage.getItem('authToken');
+    if (!token) return;
+    const deviceId = await AsyncStorage.getItem('gambusinasDeviceId');
+    const deviceName = [Device.brand, Device.modelName].filter(Boolean).join(' ') || Platform.OS;
+    const url = apiConfig.isConfigured && apiConfig.getEndpoint
+      ? apiConfig.getEndpoint('/admin/auth/logout')
+      : `${apiConfig.baseURL || ''}/admin/auth/logout`;
+    await axios.post(url, {
+      app: 'mozos',
+      deviceId,
+      deviceName,
+      plataforma: Platform.OS,
+    }, {
+      timeout: 4000,
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  } catch (_) { /* el cierre local sigue */ }
 }
 
 export async function clearAuthSession() {
