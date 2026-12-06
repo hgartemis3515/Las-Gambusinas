@@ -1,4 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import axios from 'axios';
+import apiConfig from './apiConfig';
+import { getFallbackApiBase } from './envDefaults';
 
 const STORAGE_KEY = 'impresorasTermicas';
 
@@ -49,4 +52,35 @@ export async function guardarImpresorasTermicas(cfg) {
   }
   await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next));
   return next;
+}
+
+/** IP de Configuración → Pagos. Si el servidor no responde, quedan las del teléfono. */
+export async function ipsParaImprimir() {
+  const local = await leerImpresorasTermicas();
+  let ipCocina = String(local?.cocina?.ip || '').trim();
+  let ipCaja = String(local?.caja?.ip || '').trim();
+  let detenerCocina = false;
+  let detenerCaja = false;
+  let desdeServidor = false;
+  try {
+    const url = apiConfig.isConfigured && apiConfig.getEndpoint
+      ? apiConfig.getEndpoint('/configuracion/impresion-automatica')
+      : `${getFallbackApiBase()}/configuracion/impresion-automatica`;
+    const res = await axios.get(url, { timeout: 5000, validateStatus: () => true });
+    if (res.status === 200 && res.data) {
+      detenerCocina = res.data.detenerImpresionCocina === true;
+      detenerCaja = res.data.detenerImpresionCaja === true;
+      if (typeof res.data.ipCocina === 'string') {
+        ipCocina = res.data.ipCocina.trim();
+        desdeServidor = true;
+      }
+      if (typeof res.data.ipCaja === 'string') {
+        ipCaja = res.data.ipCaja.trim();
+        desdeServidor = true;
+      }
+    }
+  } catch {
+    desdeServidor = false;
+  }
+  return { ipCocina, ipCaja, detenerCocina, detenerCaja, desdeServidor };
 }

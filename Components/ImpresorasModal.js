@@ -17,7 +17,7 @@ import { themeLight } from '../constants/theme';
 import {
   guardarImpresorasTermicas,
   ipImpresoraValida,
-  leerImpresorasTermicas,
+  ipsParaImprimir,
 } from '../config/impresorasTermicas';
 import { imprimirEposEnIp, xmlPruebaEpos } from '../utils/eposPrintHttp';
 
@@ -32,15 +32,17 @@ export default function ImpresorasModal({ visible, onClose, onSaved }) {
   const [estado, setEstado] = useState({ cocina: '', caja: '' });
   const [ocupado, setOcupado] = useState(null);
   const [aviso, setAviso] = useState('');
+  const [desdeServidor, setDesdeServidor] = useState(false);
 
   useEffect(() => {
     if (!visible) return;
     let vivo = true;
     setAviso('');
     setEstado({ cocina: '', caja: '' });
-    leerImpresorasTermicas().then((cfg) => {
+    ipsParaImprimir().then((cfg) => {
       if (!vivo) return;
-      setIps({ cocina: cfg.cocina.ip, caja: cfg.caja.ip });
+      setDesdeServidor(cfg.desdeServidor === true);
+      setIps({ cocina: cfg.ipCocina, caja: cfg.ipCaja });
     });
     return () => {
       vivo = false;
@@ -102,8 +104,9 @@ export default function ImpresorasModal({ visible, onClose, onSaved }) {
           </View>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.cuerpo}>
             <Text style={[styles.ayuda, { color: theme.colors.text.secondary }]}>
-              Cocina imprime el ticket con cuadrados. Caja imprime el ticket con precios.
-              Vacío omite ese papel.
+              {desdeServidor
+                ? 'Estas IP salen de Configuración → Pagos. Los tickets de enviar, eliminar y descuento usan esas.'
+                : 'Sin respuesta del servidor: estas IP del teléfono se usan de respaldo. Vacío omite ese papel.'}
             </Text>
             {CAMPOS.map((campo) => (
               <View key={campo.key} style={styles.bloque}>
@@ -120,6 +123,7 @@ export default function ImpresorasModal({ visible, onClose, onSaved }) {
                     },
                   ]}
                   value={ips[campo.key]}
+                  editable={!desdeServidor}
                   onChangeText={(text) => {
                     setIps((prev) => ({ ...prev, [campo.key]: text }));
                     setEstado((prev) => ({ ...prev, [campo.key]: '' }));
@@ -151,7 +155,7 @@ export default function ImpresorasModal({ visible, onClose, onSaved }) {
               </View>
             ))}
             {aviso ? <Text style={styles.aviso}>{aviso}</Text> : null}
-            <TouchableOpacity
+            {!desdeServidor ? <TouchableOpacity
               style={[styles.guardar, { backgroundColor: theme.colors.primary }]}
               onPress={guardar}
               disabled={ocupado != null}
@@ -162,7 +166,7 @@ export default function ImpresorasModal({ visible, onClose, onSaved }) {
               ) : (
                 <Text style={styles.guardarTexto}>Guardar</Text>
               )}
-            </TouchableOpacity>
+            </TouchableOpacity> : null}
           </ScrollView>
         </View>
       </KeyboardAvoidingView>

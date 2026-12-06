@@ -22,7 +22,7 @@ import { useSocket } from "../../../context/SocketContext";
 import { themeLight } from "../../../constants/theme";
 import SettingsModal from "../../../Components/SettingsModal";
 import ImpresorasModal from "../../../Components/ImpresorasModal";
-import { leerImpresorasTermicas } from "../../../config/impresorasTermicas";
+import { ipsParaImprimir } from "../../../config/impresorasTermicas";
 import { guardarOcultarParaLlevar, leerOcultarParaLlevar } from "../../../utils/ocultarParaLlevar";
 import PersonalizarIconoOnlineModal from "../../../Components/PersonalizarIconoOnlineModal";
 import PersonalizarAlertaSalioModal from "../../../Components/PersonalizarAlertaSalioModal";
@@ -187,9 +187,9 @@ const MasScreen = () => {
   }, []);
 
   const cargarImpresoras = useCallback(async () => {
-    const cfg = await leerImpresorasTermicas();
+    const cfg = await ipsParaImprimir();
     setResumenImpresoras(
-      `Cocina ${cfg.cocina.ip || "sin IP"} · Caja ${cfg.caja.ip || "sin IP"}`
+      `Cocina ${cfg.ipCocina || "sin IP"} · Caja ${cfg.ipCaja || "sin IP"}`
     );
   }, []);
 

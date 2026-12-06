@@ -1,11 +1,11 @@
 import { Alert } from 'react-native';
 import axios from 'axios';
-import { obtenerConfiguracion, getMozoAuthHeaders } from '../services/configuracionService';
+import { getMozoAuthHeaders } from '../services/configuracionService';
 import apiConfig from '../config/apiConfig';
 import { getFallbackApiBase } from '../config/envDefaults';
 import { datosImpresionTicket } from './comandaMozoEposXml';
 import { xmlImagenEpos, xmlDosImagenesEpos } from './ticketRasterCocina';
-import { leerImpresorasTermicas } from '../config/impresorasTermicas';
+import { ipsParaImprimir } from '../config/impresorasTermicas';
 import { imprimirEposEnIp } from './eposPrintHttp';
 import { imprimirBoucherTmAssistant, buildTmPrintAssistantUrl } from './boucherTmPrint';
 
@@ -99,26 +99,9 @@ export function datosRasterDesdeTicket(datos) {
 }
 
 async function imprimirRasterListo({ rasterizar, datos, esPrueba }) {
-  let detenerCaja = false;
-  let detenerCocina = false;
-  try {
-    const url = apiConfig.isConfigured && apiConfig.getEndpoint
-      ? apiConfig.getEndpoint('/configuracion/impresion-automatica')
-      : `${getFallbackApiBase()}/configuracion/impresion-automatica`;
-    const headers = await getMozoAuthHeaders();
-    const res = await axios.get(url, { timeout: 5000, headers, validateStatus: () => true });
-    if (res.status === 200 && res.data) {
-      detenerCaja = res.data.detenerImpresionCaja === true;
-      detenerCocina = res.data.detenerImpresionCocina === true;
-    } else {
-      const sistema = await obtenerConfiguracion(true);
-      detenerCaja = sistema?.cocina?.detenerImpresionCaja === true;
-      detenerCocina = sistema?.cocina?.detenerImpresionCocina === true;
-    }
-  } catch {
-    detenerCaja = false;
-    detenerCocina = false;
-  }
+  const cfg = await ipsParaImprimir();
+  let detenerCaja = cfg.detenerCaja === true;
+  let detenerCocina = cfg.detenerCocina === true;
   const forzarAmbas = esPrueba === true;
   if (forzarAmbas) {
     detenerCaja = false;
@@ -128,12 +111,11 @@ async function imprimirRasterListo({ rasterizar, datos, esPrueba }) {
   try {
     const mozo = detenerCaja ? null : await rasterizar({ ...datos, cocina: false });
     const cocinaImg = detenerCocina ? null : await rasterizar({ ...datos, cocina: true });
-    const cfg = await leerImpresorasTermicas();
-    let ipCaja = String(cfg?.caja?.ip || '').trim();
-    let ipCocina = String(cfg?.cocina?.ip || '').trim();
+    let ipCaja = String(cfg.ipCaja || '').trim();
+    let ipCocina = String(cfg.ipCocina || '').trim();
     if (forzarAmbas) {
-      ipCaja = IP_CAJA_PRUEBA;
-      ipCocina = IP_COCINA_PRUEBA;
+      if (!ipCaja) ipCaja = IP_CAJA_PRUEBA;
+      if (!ipCocina) ipCocina = IP_COCINA_PRUEBA;
     }
     if (!ipCaja && !ipCocina) {
       if (mozo && cocinaImg) {
