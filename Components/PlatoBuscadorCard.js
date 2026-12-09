@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { useAprovechadorMenuPlatos } from '../context/AprovechadorMenuPlatosContext';
@@ -29,7 +29,13 @@ function platoBuscadorCardPropsIguales(prev, next) {
     && prev.onAdd === next.onAdd
     && prev.onDecrement === next.onDecrement
     && prev.onPressG === next.onPressG
-    && prev.onPressV === next.onPressV;
+    && prev.onPressV === next.onPressV
+    && prev.stockTexto === next.stockTexto
+    && prev.stockEtiqueta === next.stockEtiqueta
+    && prev.stockModo === next.stockModo
+    && prev.stockEnCero === next.stockEnCero
+    && prev.stockBajo === next.stockBajo
+    && prev.stockCero === next.stockCero;
 }
 
 function PlatoBuscadorCard({
@@ -44,6 +50,13 @@ function PlatoBuscadorCard({
   onDecrement,
   onPressG,
   onPressV,
+  stockTexto = '',
+  stockEtiqueta = '',
+  stockModo = 'modal',
+  stockEnCero = false,
+  stockBajo = false,
+  stockCero = 'rojo',
+  onPressStock,
 }) {
   const themeContext = useTheme();
   const theme = themeContext?.theme || themeLight;
@@ -64,6 +77,23 @@ function PlatoBuscadorCard({
     const t = setTimeout(() => setAgregarFlash(false), 1400);
     return () => clearTimeout(t);
   }, [agregarFlash]);
+  const pulsoStock = useRef(new Animated.Value(1)).current;
+  const stockInline = stockModo === 'inline' && !!stockTexto;
+  const stockRojo = stockInline && stockEnCero;
+  const stockAmarillo = !!stockTexto && !stockEnCero && stockBajo;
+  const stockParpadea = stockRojo && stockCero === 'parpadeo';
+  useEffect(() => {
+    if (!stockParpadea) {
+      pulsoStock.setValue(1);
+      return undefined;
+    }
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(pulsoStock, { toValue: 0.45, duration: 420, useNativeDriver: true }),
+      Animated.timing(pulsoStock, { toValue: 1, duration: 420, useNativeDriver: true }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [stockParpadea, pulsoStock]);
   const nQty = Math.max(0, Number(cantidadTotal) || 0);
   const precioUnit = Number(plato?.precio || 0);
   const nPrecio = nQty > 0 ? nQty : 1;
@@ -118,6 +148,25 @@ function PlatoBuscadorCard({
             >
               <Text style={styles.gvLetter}>G</Text>
             </TouchableOpacity>
+          ) : null}
+          {stockTexto ? (
+            stockInline ? (
+              <Animated.View
+                style={[styles.btnStock, stockRojo && styles.btnStockCero, stockAmarillo && styles.btnStockBajo, stockParpadea && { opacity: pulsoStock }]}
+                accessibilityLabel={stockEtiqueta || 'Stock'}
+              >
+                <Text style={[styles.stockLetter, stockAmarillo && styles.stockLetterBajo]} numberOfLines={1}>{stockEtiqueta || 'Stc:0'}</Text>
+              </Animated.View>
+            ) : (
+              <TouchableOpacity
+                style={[styles.btnStock, stockEnCero && styles.btnStockCero, stockAmarillo && styles.btnStockBajo]}
+                onPress={() => onPressStock?.(plato)}
+                accessibilityRole="button"
+                accessibilityLabel={`Stock ${stockTexto}`}
+              >
+                <Text style={[styles.stockLetter, stockAmarillo && styles.stockLetterBajo]} numberOfLines={1}>Stock</Text>
+              </TouchableOpacity>
+            )
           ) : null}
           {muestraV ? (
             <TouchableOpacity
@@ -294,6 +343,30 @@ const makeStyles = (theme) => StyleSheet.create({
     backgroundColor: '#D97706',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  btnStock: {
+    minWidth: 48,
+    minHeight: 48,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+    backgroundColor: '#0f766e',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  btnStockCero: {
+    backgroundColor: '#dc2626',
+  },
+  btnStockBajo: {
+    backgroundColor: '#EAB308',
+  },
+  stockLetter: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '800',
+    maxWidth: 148,
+  },
+  stockLetterBajo: {
+    color: '#111827',
   },
   btnV: {
     width: 44,

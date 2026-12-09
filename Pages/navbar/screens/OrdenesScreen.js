@@ -45,7 +45,8 @@ import { fusionarGuarnicionesPreseleccionadasEnLista } from "../../../utils/unid
 import { hidratarUnidadesDesdeLineas, cantidadDeLinea } from "../../../utils/unidadesComplemento";
 import { platoRequiereNumeroSerie, numeroSerieEsValido, normalizarNumeroSerie } from "../../../utils/numeroSeriePlato";
 import { mismaVariantePlato, esSeleccionVariantePlato, nombreVisibleConVariante } from "../../../utils/variantePlato";
-import { platoRequiereModalAlSumar, platoRequiereModalOp, ultimaLineaDelPlato, lineasDelPlatoEnCarrito, platoCoincideBusqueda, ordenarPlatosPorCodigoBusqueda, expandirFilasBuscadorPlatos, categoriasDePlato, platoEsDeCategoria } from "../../../utils/platoBuscador";
+import { platoRequiereModalAlSumar, platoRequiereModalOp, ultimaLineaDelPlato, lineasDelPlatoEnCarrito, platoCoincideBusqueda, ordenarPlatosPorCodigoBusqueda, expandirFilasBuscadorPlatos, categoriasDePlato, platoEsDeCategoria, idCatalogoBuscador } from "../../../utils/platoBuscador";
+import { useStockBuscador } from "../../../hooks/useStockBuscador";
 import { ordenarCategoriasMozo, platoVisibleEnCarta, ordenarPlatosPorCategoriaYCodigo, cmpPlatosCategoriaYCodigo } from "../../../utils/ordenCategoriaMozo";
 import { calcularPrecioUnitarioConComplementos, textoOpcionComplemento, camposSnapshotComplemento } from "../../../utils/precioComplementos";
 // Hook catálogo de tipos de plato (dinámico desde backend)
@@ -305,6 +306,17 @@ const OrdenesScreen = ({ route }) => {
   const [mesas, setMesas] = useState([]);
   const [modalMesasVisible, setModalMesasVisible] = useState(false);
   const [modalPlatosVisible, setModalPlatosVisible] = useState(abrirMenuAlEntrar);
+  const stockBuscador = useStockBuscador(modalPlatosVisible || abrirMenuParam === true);
+  const [stockDetalle, setStockDetalle] = useState(null);
+  useEffect(() => {
+    setStockDetalle((d) => {
+      if (!d) return d;
+      const fresco = stockBuscador.porPlato[d.platoId];
+      if (!stockBuscador.mostrar || !fresco) return null;
+      if (fresco.texto === d.texto && fresco.nombre === d.nombre) return d;
+      return { ...fresco, platoId: d.platoId };
+    });
+  }, [stockBuscador.porPlato, stockBuscador.mostrar]);
   const [selectedPlatos, setSelectedPlatos] = useState([]);
   const [cantidades, setCantidades] = useState({});
   const [observaciones, setObservaciones] = useState("");
@@ -2529,6 +2541,13 @@ const OrdenesScreen = ({ route }) => {
         onAddPlato={handleAddPlatoFromMenu}
         onPressG={(p) => abrirFocoDesdeBuscador(p, 'guarniciones')}
         onPressV={(p) => abrirFocoDesdeBuscador(p, 'anexarNombre')}
+        stockPorPlato={stockBuscador.mostrar ? stockBuscador.porPlato : {}}
+        onPressStock={(plato) => {
+          const platoId = idCatalogoBuscador(plato);
+          const it = stockBuscador.porPlato[platoId];
+          if (!it) return;
+          setStockDetalle({ ...it, platoId });
+        }}
         favoritoIds={favoritoIds}
         onToggleFavorito={toggleFavorito}
         listRef={platosListScrollRef}
@@ -2543,6 +2562,41 @@ const OrdenesScreen = ({ route }) => {
         cartaRefreshing={cartaRefreshing}
         cartaError={cartaError}
       />
+
+      <Modal
+        visible={!!stockDetalle}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setStockDetalle(null)}
+      >
+        <TouchableOpacity
+          activeOpacity={1}
+          onPress={() => setStockDetalle(null)}
+          style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', padding: 24 }}
+        >
+          <TouchableOpacity activeOpacity={1} onPress={() => {}} style={{ backgroundColor: '#14141f', borderRadius: 16, padding: 20 }}>
+            {(stockDetalle?.lineas || []).map((linea) => (
+              <View key={linea.clave} style={{ marginBottom: 12 }}>
+                <Text style={{ color: '#ffffff', fontSize: 18, fontWeight: '800' }}>{linea.nombre}</Text>
+                <Text style={{ color: linea.enCero ? '#f87171' : (linea.bajo ? '#facc15' : '#5eead4'), fontSize: 28, fontWeight: '800', marginTop: 4 }}>
+                  {linea.texto}{linea.unidad ? ` ${linea.unidad}` : ''}
+                </Text>
+              </View>
+            ))}
+            {!stockBuscador.conectado ? (
+              <Text style={{ color: '#fbbf24', fontSize: 14, marginTop: 8 }}>
+                Sin conexión{stockBuscador.actualizado ? ` · ${new Date(stockBuscador.actualizado).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })}` : ''}
+              </Text>
+            ) : null}
+            <TouchableOpacity
+              onPress={() => setStockDetalle(null)}
+              style={{ marginTop: 16, minHeight: 48, borderRadius: 12, backgroundColor: '#d4af37', alignItems: 'center', justifyContent: 'center' }}
+            >
+              <Text style={{ color: '#1a1200', fontSize: 16, fontWeight: '800' }}>Cerrar</Text>
+            </TouchableOpacity>
+          </TouchableOpacity>
+        </TouchableOpacity>
+      </Modal>
 
       {/* Overlay de Carga Animado */}
       {mostrarOverlayCarga && (

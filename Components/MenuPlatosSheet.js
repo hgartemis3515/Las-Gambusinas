@@ -24,6 +24,9 @@ import { CAT_TOP } from '../helpers/noticiasDia';
 import { ordenarCategoriasMozo, infoCategoriaPorNombre } from '../utils/ordenCategoriaMozo';
 import { runAfterInteractions } from '../utils/runAfterInteractions';
 import PlatoBuscadorCard from './PlatoBuscadorCard';
+import { idCatalogoBuscador } from '../utils/platoBuscador';
+
+const STOCK_POR_PLATO_VACIO = {};
 import BotonEnviarOrden from './BotonEnviarOrden';
 import BotonSumarBusqueda from './BotonSumarBusqueda';
 import { useBotonEnviarOrden } from '../context/BotonEnviarOrdenContext';
@@ -188,6 +191,8 @@ export default function MenuPlatosSheet({
   onAddPlato,
   onPressG,
   onPressV,
+  stockPorPlato = STOCK_POR_PLATO_VACIO,
+  onPressStock,
   favoritoIds = [],
   onToggleFavorito,
   listRef,
@@ -250,8 +255,12 @@ export default function MenuPlatosSheet({
       const q = qtyById[id];
       return `${id}:${q.total}:${q.mesa}:${q.llevar}`;
     }).join('|');
-    return `${tipoServicioModal}:${cartaLoaded}:${categoriaFiltro}:${(favoritoIds || []).join(',')}:${qtyKey}`;
-  }, [qtyById, tipoServicioModal, favoritoIds, cartaLoaded, categoriaFiltro]);
+    const stockKey = Object.keys(stockPorPlato || {}).sort().map((id) => {
+      const it = stockPorPlato[id];
+      return `${id}:${it && it.texto ? it.texto : ''}:${it && it.etiqueta ? it.etiqueta : ''}:${it && it.modo ? it.modo : ''}:${it && it.enCero ? 1 : 0}:${it && it.bajo ? 1 : 0}:${it && it.cero ? it.cero : ''}`;
+    }).join('|');
+    return `${tipoServicioModal}:${cartaLoaded}:${categoriaFiltro}:${(favoritoIds || []).join(',')}:${qtyKey}:${stockKey}`;
+  }, [qtyById, tipoServicioModal, favoritoIds, cartaLoaded, categoriaFiltro, stockPorPlato]);
 
   const catsFiltro = useMemo(() => {
     const names = ordenarCategoriasMozo(categorias || [], categoriasInfo, tipoPlatoFiltro);
@@ -320,6 +329,7 @@ export default function MenuPlatosSheet({
   const renderPlato = useCallback(({ item: plato }) => {
     const q = qtyById[String(plato._id)] || { total: 0, mesa: 0, llevar: 0 };
     const esFav = favoritoIds.includes(String(plato._id));
+    const stock = stockPorPlato[idCatalogoBuscador(plato)];
 
     return (
       <PlatoBuscadorCard
@@ -334,9 +344,16 @@ export default function MenuPlatosSheet({
         onDecrement={onDecrementPlato}
         onPressG={onPressG}
         onPressV={onPressV}
+        stockTexto={stock && stock.texto ? stock.texto : ''}
+        stockEtiqueta={stock && stock.etiqueta ? stock.etiqueta : ''}
+        stockModo={stock && stock.modo === 'inline' ? 'inline' : 'modal'}
+        stockEnCero={!!(stock && stock.enCero)}
+        stockBajo={!!(stock && stock.bajo)}
+        stockCero={stock && stock.cero === 'parpadeo' ? 'parpadeo' : 'rojo'}
+        onPressStock={stock && stock.modo === 'inline' ? undefined : onPressStock}
       />
     );
-  }, [qtyById, onDecrementPlato, onAddPlato, onPressG, onPressV, onToggleFavorito, favoritoIds, tipoServicioModal]);
+  }, [qtyById, onDecrementPlato, onAddPlato, onPressG, onPressV, onToggleFavorito, favoritoIds, tipoServicioModal, stockPorPlato, onPressStock]);
 
   const searchActive = (searchPlato || '').trim().length > 0;
 

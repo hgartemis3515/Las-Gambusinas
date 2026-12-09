@@ -15,6 +15,7 @@ import configuracionService from '../services/configuracionService';
 import { logoutForInvalidToken, isSocketTokenAuthFailure } from '../utils/authSession';
 import { EVT_TIPOS_PLATO_ACTUALIZADOS } from './useTiposPlato';
 import { EVT_PLATO_MENU_ACTUALIZADO, EVT_CATALOGO_PLATOS_RECONNECT } from '../context/CatalogoPlatosContext';
+import { EVT_STOCK_ACTUALIZADO, EVT_STOCK_CONEXION } from './useStockBuscador';
 
 /**
  * Hook personalizado para manejar conexión Socket.io con namespace /mozos
@@ -224,6 +225,7 @@ const useSocketMozos = ({
         onSocketStatus({ connected: true, status: 'conectado' });
       }
       DeviceEventEmitter.emit(EVT_CATALOGO_PLATOS_RECONNECT);
+      DeviceEventEmitter.emit(EVT_STOCK_CONEXION, { conectado: true });
     });
 
     // Evento: Desconexión
@@ -254,6 +256,7 @@ const useSocketMozos = ({
       
       mozoPersonalRoomRef.current = null;
       setConnected(false);
+      DeviceEventEmitter.emit(EVT_STOCK_CONEXION, { conectado: false });
       setConnectionStatus(reason === 'io client disconnect' ? 'desconectado' : 'reconectando');
       
       // Guardar estado
@@ -321,6 +324,7 @@ const useSocketMozos = ({
         onSocketStatus({ connected: true, status: 'conectado' });
       }
       DeviceEventEmitter.emit(EVT_CATALOGO_PLATOS_RECONNECT);
+      DeviceEventEmitter.emit(EVT_STOCK_CONEXION, { conectado: true });
     });
 
     // Evento: Error de conexión
@@ -637,6 +641,10 @@ const useSocketMozos = ({
 
     socket.on('plato-menu-actualizado', (data) => {
       DeviceEventEmitter.emit(EVT_PLATO_MENU_ACTUALIZADO, data || {});
+    });
+
+    socket.on('inventario:stock-actualizado', (data) => {
+      DeviceEventEmitter.emit(EVT_STOCK_ACTUALIZADO, data || {});
     });
 
     // ========== PLAN_PLANTILLA_COMANDAS: Eventos de aprobación y reporte ==========
