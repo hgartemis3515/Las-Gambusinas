@@ -1,7 +1,7 @@
 const appJson = require('./app.json');
 
 /**
- * Expo Go no puede bajar el OTA del APK (runtime 1.0.26) y falla con
+ * Expo Go no puede bajar el OTA del APK (mismo runtimeVersion) y falla con
  * "Failed to download remote update". El URL de updates solo va en
  * eas build / eas update (NODE_ENV=production o EAS_BUILD).
  */
