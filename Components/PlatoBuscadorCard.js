@@ -155,7 +155,12 @@ function PlatoBuscadorCard({
                 style={[styles.btnStock, stockRojo && styles.btnStockCero, stockAmarillo && styles.btnStockBajo, stockParpadea && { opacity: pulsoStock }]}
                 accessibilityLabel={stockEtiqueta || 'Stock'}
               >
-                <Text style={[styles.stockLetter, stockAmarillo && styles.stockLetterBajo]} numberOfLines={1}>{stockEtiqueta || 'Stc:0'}</Text>
+                <Text
+                  style={[styles.stockLetter, stockAmarillo && styles.stockLetterBajo]}
+                  numberOfLines={3}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.72}
+                >{stockEtiqueta || 'Stc:0'}</Text>
               </Animated.View>
             ) : (
               <TouchableOpacity
@@ -332,9 +337,11 @@ const makeStyles = (theme) => StyleSheet.create({
     gap: 8,
   },
   gvRow: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    minWidth: 0,
   },
   btnG: {
     width: 40,
@@ -345,6 +352,7 @@ const makeStyles = (theme) => StyleSheet.create({
     justifyContent: 'center',
   },
   btnStock: {
+    flexShrink: 1,
     minWidth: 48,
     minHeight: 48,
     paddingHorizontal: 10,
@@ -361,9 +369,10 @@ const makeStyles = (theme) => StyleSheet.create({
   },
   stockLetter: {
     color: '#FFFFFF',
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '800',
-    maxWidth: 148,
+    lineHeight: 16,
+    flexShrink: 1,
   },
   stockLetterBajo: {
     color: '#111827',
@@ -391,6 +400,7 @@ const makeStyles = (theme) => StyleSheet.create({
   qtyRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 0,
     gap: 6,
   },
   btnAgregar: {
