@@ -47,6 +47,7 @@ import { platoRequiereNumeroSerie, numeroSerieEsValido, normalizarNumeroSerie } 
 import { mismaVariantePlato, esSeleccionVariantePlato, nombreVisibleConVariante } from "../../../utils/variantePlato";
 import { platoRequiereModalAlSumar, platoRequiereModalOp, ultimaLineaDelPlato, lineasDelPlatoEnCarrito, platoCoincideBusqueda, ordenarPlatosPorCodigoBusqueda, expandirFilasBuscadorPlatos, categoriasDePlato, platoEsDeCategoria, idCatalogoBuscador } from "../../../utils/platoBuscador";
 import { useStockBuscador } from "../../../hooks/useStockBuscador";
+import { useStockMio } from "../../../hooks/useStockMio";
 import { ordenarCategoriasMozo, platoVisibleEnCarta, ordenarPlatosPorCategoriaYCodigo, cmpPlatosCategoriaYCodigo } from "../../../utils/ordenCategoriaMozo";
 import { calcularPrecioUnitarioConComplementos, textoOpcionComplemento, camposSnapshotComplemento } from "../../../utils/precioComplementos";
 // Hook catálogo de tipos de plato (dinámico desde backend)
@@ -1935,6 +1936,7 @@ const OrdenesScreen = ({ route }) => {
   };
 
   const menuVisible = modalPlatosVisible || (abrirMenuParam === true && modalPlatosVisibleRef.current);
+  const stockMio = useStockMio(menuVisible);
   const tipoAlAbrir = abrirMenuParam
     ? (tipoMenuHoraParam || slugTipoPorHoraActual(tiposPlatoCatalogo) || null)
     : null;
@@ -2542,6 +2544,7 @@ const OrdenesScreen = ({ route }) => {
         onPressG={(p) => abrirFocoDesdeBuscador(p, 'guarniciones')}
         onPressV={(p) => abrirFocoDesdeBuscador(p, 'anexarNombre')}
         stockPorPlato={stockBuscador.mostrar ? stockBuscador.porPlato : {}}
+        stockMio={stockMio}
         onPressStock={(plato) => {
           const platoId = idCatalogoBuscador(plato);
           const it = stockBuscador.porPlato[platoId];

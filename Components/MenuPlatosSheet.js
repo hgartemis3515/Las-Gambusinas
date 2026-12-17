@@ -15,6 +15,7 @@ import {
   useWindowDimensions,
   Image,
   ActivityIndicator,
+  Keyboard,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
@@ -24,6 +25,7 @@ import { CAT_TOP } from '../helpers/noticiasDia';
 import { ordenarCategoriasMozo, infoCategoriaPorNombre } from '../utils/ordenCategoriaMozo';
 import { runAfterInteractions } from '../utils/runAfterInteractions';
 import PlatoBuscadorCard from './PlatoBuscadorCard';
+import { StockMioFranja, StockMioSelector } from './StockMio';
 import { idCatalogoBuscador } from '../utils/platoBuscador';
 
 const STOCK_POR_PLATO_VACIO = {};
@@ -192,6 +194,7 @@ export default function MenuPlatosSheet({
   onPressG,
   onPressV,
   stockPorPlato = STOCK_POR_PLATO_VACIO,
+  stockMio,
   onPressStock,
   favoritoIds = [],
   onToggleFavorito,
@@ -217,6 +220,17 @@ export default function MenuPlatosSheet({
   const [gridW, setGridW] = useState(0);
   const [filtroCatOpen, setFiltroCatOpen] = useState(false);
   const [filtroCatQ, setFiltroCatQ] = useState('');
+  const [selectorStock, setSelectorStock] = useState(false);
+  const mostrarStockMio = visible && stockMio?.habilitado;
+  const selectorStockVisible = mostrarStockMio && selectorStock;
+  const cerrarSelectorStock = () => {
+    Keyboard.dismiss();
+    setSelectorStock(false);
+  };
+
+  useEffect(() => {
+    if (!mostrarStockMio) setSelectorStock(false);
+  }, [mostrarStockMio]);
 
   useEffect(() => {
     if (!visible || !Array.isArray(categoriasInfo) || !categoriasInfo.length) return undefined;
@@ -365,7 +379,7 @@ export default function MenuPlatosSheet({
       transparent
       animationType="none"
       statusBarTranslucent
-      onRequestClose={onClose}
+      onRequestClose={selectorStockVisible ? cerrarSelectorStock : onClose}
       presentationStyle={Platform.OS === 'ios' ? 'overFullScreen' : undefined}
     >
     <View style={styles.overlay} pointerEvents="auto">
@@ -375,8 +389,12 @@ export default function MenuPlatosSheet({
         enabled={Platform.OS === 'ios'}
       >
         <View style={styles.flex} onLayout={onOverlayLayout}>
-          <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Cerrar menú" />
-          <View style={styles.sheet}>
+          <Pressable style={styles.backdrop} onPress={onClose} accessible={!selectorStockVisible} accessibilityLabel="Cerrar menú" />
+          <View
+            style={styles.sheet}
+            accessibilityElementsHidden={!!selectorStockVisible}
+            importantForAccessibility={selectorStockVisible ? 'no-hide-descendants' : 'auto'}
+          >
             <View onLayout={onChromeLayout} style={styles.chrome}>
               <View style={styles.modalHeader}>
                 <View style={styles.headerTitleRow}>
@@ -402,6 +420,18 @@ export default function MenuPlatosSheet({
                   </TouchableOpacity>
                 </View>
               </View>
+
+              {mostrarStockMio ? (
+                <StockMioFranja
+                  stock={stockMio}
+                  theme={theme}
+                  onElegir={() => {
+                    Keyboard.dismiss();
+                    stockMio.cargarCatalogo();
+                    setSelectorStock(true);
+                  }}
+                />
+              ) : null}
 
               {!tipoPlatoFiltro ? (
                 <View style={styles.tipoSelectorContainer}>
@@ -872,6 +902,7 @@ export default function MenuPlatosSheet({
               )
             ) : null}
           </View>
+          {selectorStockVisible ? <StockMioSelector stock={stockMio} theme={theme} onClose={cerrarSelectorStock} /> : null}
         </View>
       </KeyboardAvoidingView>
     </View>

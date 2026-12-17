@@ -646,6 +646,9 @@ const useSocketMozos = ({
     socket.on('inventario:stock-actualizado', (data) => {
       DeviceEventEmitter.emit(EVT_STOCK_ACTUALIZADO, data || {});
     });
+    socket.on('inventario:stock-visible', (data) => {
+      DeviceEventEmitter.emit('inventario:stock-visible', data || {});
+    });
 
     // ========== PLAN_PLANTILLA_COMANDAS: Eventos de aprobación y reporte ==========
 
