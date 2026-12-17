@@ -7,14 +7,14 @@ import { getFallbackApiBase } from '../config/envDefaults';
 export const EVT_STOCK_ACTUALIZADO = 'inventario:stock-actualizado';
 export const EVT_STOCK_CONEXION = 'inventario:stock-conexion';
 
-/** Cartel inline. Con abreviatura: "Pe 0- Pie 0". Sin ella: "Stc:0". */
-export function etiquetaStockInline(lineas, conAbreviatura) {
+/** Cartel inline. Si el vínculo trae abreviatura: "Pe 0 - Pie 0". Si no: "Stc:0". */
+export function etiquetaStockInline(lineas) {
   const lista = Array.isArray(lineas) ? lineas : [];
-  const conCorta = conAbreviatura === true && lista.some((l) => l && l.corta);
+  const conCorta = lista.some((l) => l && l.corta);
   if (!conCorta) {
     return lista.map((l, i) => (i === 0 ? `Stc:${l.texto}` : l.texto)).join(' · ');
   }
-  return lista.map((l) => `${l.nombre} ${l.texto}`).join('- ');
+  return lista.map((l) => (l && l.corta ? `${l.nombre} ${l.texto}` : `Stc:${l.texto}`)).join(' - ');
 }
 
 function urlStockMozos() {
@@ -43,7 +43,6 @@ export function useStockBuscador(activo) {
       const porClave = {};
       (data.items || []).forEach((it) => { porClave[it.clave] = it; });
       const modo = data.estilo === 'modal' ? 'modal' : 'inline';
-      const conAbreviatura = data.conAbreviatura === true;
       const cero = data.cero === 'parpadeo' ? 'parpadeo' : 'rojo';
       const numeroDe = (it) => {
         if (!it) return '—';
@@ -81,7 +80,7 @@ export function useStockBuscador(activo) {
           porPlato[id].cero = cero;
           porPlato[id].enCero = lineas.some((l) => l.enCero);
           porPlato[id].bajo = !porPlato[id].enCero && lineas.some((l) => l.bajo);
-          porPlato[id].etiqueta = modo === 'inline' ? etiquetaStockInline(lineas, conAbreviatura) : '';
+          porPlato[id].etiqueta = modo === 'inline' ? etiquetaStockInline(lineas) : '';
           porPlato[id].unidad = lineas.length === 1 ? lineas[0].unidad : '';
         });
       }
