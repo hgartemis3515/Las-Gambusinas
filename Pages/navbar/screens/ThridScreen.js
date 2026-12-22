@@ -18,6 +18,7 @@ import { COMANDASEARCH_API_GET, COMANDA_API_SEARCH_BY_DATE, COMANDA_API, SELECTA
 import moment from "moment-timezone";
 import { editarEliminarTomadasPorCocinaHabilitadoMozos } from "../../../services/configuracionService";
 import { comandaBloqueadaPorCocina, mensajeBloqueoCocina, obtenerErrorBloqueoCocina } from "../../../utils/comandaHelpers";
+import { mozoPuedeEditarEliminarReserva, MENSAJE_RESERVA_SOLO_ADMIN } from "../../../utils/reservaAdminMozo";
 // Hook catálogo de tipos de plato (dinámico desde backend)
 import useTiposPlato from "../../../hooks/useTiposPlato";
 import { useCatalogoPlatos } from "../../../context/CatalogoPlatosContext";
@@ -120,6 +121,10 @@ const ThirdScreen = () => {
   };
 
   const handleEditarComanda = async (comanda) => {
+    if (!mozoPuedeEditarEliminarReserva(userInfo, comanda)) {
+      Alert.alert("Reserva", MENSAJE_RESERVA_SOLO_ADMIN);
+      return;
+    }
     // Verificar que el usuario sea el creador
     const comandaMozoId = comanda.mozos?._id || comanda.mozos?.id;
     const usuarioId = userInfo?._id || userInfo?.id;
@@ -189,6 +194,10 @@ const ThirdScreen = () => {
   };
 
   const handleEliminarComanda = (comanda) => {
+    if (!mozoPuedeEditarEliminarReserva(userInfo, comanda)) {
+      Alert.alert("Reserva", MENSAJE_RESERVA_SOLO_ADMIN);
+      return;
+    }
     // Verificar que el usuario sea el creador
     const comandaMozoId = comanda.mozos?._id || comanda.mozos?.id;
     const usuarioId = userInfo?._id || userInfo?.id;
@@ -421,7 +430,9 @@ const ThirdScreen = () => {
     const statusIcon = getStatusIcon(item.status);
     const comandaMozoId = item.mozos?._id || item.mozos?.id;
     const usuarioId = userInfo?._id || userInfo?.id;
-    const puedeEditar = comandaMozoId === usuarioId && !comandaBloqueadaPorCocina(item, permitirEditarEliminarTomadas);
+    const puedeEditar = comandaMozoId === usuarioId
+      && !comandaBloqueadaPorCocina(item, permitirEditarEliminarTomadas)
+      && mozoPuedeEditarEliminarReserva(userInfo, item);
     
     // Helper para obtener nombre de mesa con soporte para mesas juntadas
     const nombreMesa = item.mesas?.nombreCombinado || (item.mesas?.nummesa ? `M${item.mesas.nummesa}` : "N/A");

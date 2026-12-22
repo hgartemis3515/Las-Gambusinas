@@ -199,6 +199,35 @@ export async function imprimirDatosTicketMozo({ rasterizar, datos }) {
   await imprimirRasterListo({ rasterizar, datos: listo, esPrueba: listo.esPrueba === true });
 }
 
+/** Ticket ANULADO X de una comanda eliminada, con los platos que tenía. */
+export async function imprimirTicketAnulacionMozo({ rasterizar, comanda, ticketAnulacion, mesa = null }) {
+  if (!comanda || !ticketAnulacion || typeof rasterizar !== 'function') return;
+  const productos = platosPlanosParaTicket([comanda]).map((p) => ({
+    ...p,
+    eliminado: false,
+    anulado: false,
+  }));
+  const mesaTxt = mesa?.nummesa != null
+    ? String(mesa.nummesa)
+    : (comanda.mesas?.nummesa != null ? String(comanda.mesas.nummesa) : (comanda.mesaNumero != null ? String(comanda.mesaNumero) : '—'));
+  await imprimirDatosTicketMozo({
+    rasterizar,
+    datos: {
+      comandaNumeroDisplay: ticketAnulacion.letrero,
+      productos,
+      mozo: comanda.mozos?.name || comanda.mozoNombre || '',
+      mesa: mesaTxt,
+      fechaPedido: comanda.createdAt,
+      clienteNombre: comanda.clienteNombre || comanda.origenReserva?.clienteNombre || '',
+      reserva: comanda.origenCreacion === 'reserva' || !!comanda.origenReserva || comanda.programadaPorReserva === true,
+      adelanto: comanda.origenReserva?.pagoAdelantado?.montoPagado ?? comanda.adelanto ?? null,
+      fechaAtencion: comanda.fechaAtencion || comanda.origenReserva?.fechaReserva || '',
+      anulacion: ticketAnulacion,
+      esPrueba: comanda.esPrueba === true,
+    },
+  });
+}
+
 /** Los dos papeles de una baja: eliminados y lo que queda. */
 export async function imprimirParejaBajaMozo({ rasterizar, ticketsBaja }) {
   if (ticketsBaja?.eliminados?.datos) {

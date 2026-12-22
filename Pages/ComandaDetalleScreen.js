@@ -57,7 +57,8 @@ import { esLlevarColor, normalizarTipoServicioLinea } from '../utils/tipoServici
 import { msRestantesEntregaAutomatica, formatearCountdownEntrega, tiempoSalioRequiereAncla } from '../utils/entregaAutomatica';
 import { brutoGrupoComandas, montoDescuentoGrupo, montosDescuentoPorComanda, pesoBrutoComanda, clampMontoDescuento, motivoDescuentoFinal, motivoDescuentoEsValido, comandaTieneDescuentoMozo, usuarioPuedeAplicarDescuentos } from '../utils/descuentoMozo';
 import RasterTicketCocina from '../utils/ticketRasterCocina';
-import { imprimirTicketsMozoYCocina, imprimirDatosTicketMozo, platosPlanosParaTicket } from '../utils/imprimirTicketsTermicos';
+import { imprimirTicketsMozoYCocina, imprimirDatosTicketMozo, imprimirTicketAnulacionMozo, platosPlanosParaTicket } from '../utils/imprimirTicketsTermicos';
+import { usuarioEsAdminMozo, MENSAJE_RESERVA_SOLO_ADMIN } from '../utils/reservaAdminMozo';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -1166,19 +1167,21 @@ const ComandaDetalleScreen = ({ route, navigation }) => {
   const platosEnRecoger = todosLosPlatos.filter(p => p.estado === 'recoger');
   const platosEntregados = todosLosPlatos.filter(p => p.estado === 'entregado');
   
-  const puedeEditar = platosEnPedidoSinBloqueoCocina.length > 0;
+  const esReservaFlow = !!(reserva || reservaEfectiva)
+    || comandas.some((c) => c.origenCreacion === 'reserva' || c.origenReserva || c.programadaPorReserva === true);
+  const reservaSoloAdmin = esReservaFlow && !usuarioEsAdminMozo(userInfo);
+  const puedeEditar = !reservaSoloAdmin && platosEnPedidoSinBloqueoCocina.length > 0;
   const detalleParaLlevarSinPago = bloquearEliminarParaLlevar
     && comandas.length > 0
     && comandas.every(comandaParaLlevarAntesDePagar);
-  const puedeEliminarPlatos = platosEnPedidoSinBloqueoCocina.length > 0 && !detalleParaLlevarSinPago;
-  const puedeEliminarComanda = comandas.length > 0
+  const puedeEliminarPlatos = !reservaSoloAdmin && platosEnPedidoSinBloqueoCocina.length > 0 && !detalleParaLlevarSinPago;
+  const puedeEliminarComanda = !reservaSoloAdmin
+    && comandas.length > 0
     && !detalleParaLlevarSinPago
     && !['pagado', 'completado', 'cancelado'].includes(String(comandas[0].status || '').toLowerCase())
     && !hayBloqueoCocinaEnComandas
     && todosLosPlatos.some(p => esEstadoPlatoPreCocina(p.estado))
     && !todosLosPlatos.some(p => esEstadoPlatoYaPreparados(p.estado));
-  const esReservaFlow = !!(reserva || reservaEfectiva)
-    || comandas.some((c) => c.origenCreacion === 'reserva' || c.origenReserva);
   const cocinaPendienteDetalle = todosLosPlatos.some((p) => {
     if (p.eliminado || p.anulado) return false;
     const e = (p.estado || '').toLowerCase();
@@ -2081,6 +2084,10 @@ const ComandaDetalleScreen = ({ route, navigation }) => {
   
   // Funciones de acciones
   const handleEditarComanda = async () => {
+    if (reservaSoloAdmin) {
+      Alert.alert('Reserva', MENSAJE_RESERVA_SOLO_ADMIN, [{ text: 'Entendido' }]);
+      return;
+    }
     if (!puedeEditar) {
       const comandaBloq = comandas.find(c => comandaBloqueadaPorCocina(c, permitirEditarEliminarTomadas));
       Alert.alert('En preparación', mensajeBloqueoCocina(comandaBloq || comandas[0]), [{ text: 'Entendido' }]);
@@ -2159,6 +2166,10 @@ const ComandaDetalleScreen = ({ route, navigation }) => {
   };
   
   const handleEliminarPlatos = () => {
+    if (reservaSoloAdmin) {
+      Alert.alert('Reserva', MENSAJE_RESERVA_SOLO_ADMIN, [{ text: 'Entendido' }]);
+      return;
+    }
     if (detalleParaLlevarSinPago) {
       Alert.alert('Para llevar sin pago', MENSAJE_PARA_LLEVAR_SIN_PAGO, [{ text: 'Entendido' }]);
       return;
@@ -2323,12 +2334,24 @@ const ComandaDetalleScreen = ({ route, navigation }) => {
           }
         });
         if (resBaja?.data?.ticketsBaja?.eliminados?.datos) bajasImpresion.push(resBaja.data.ticketsBaja);
+        if (resBaja?.data?.comandaEliminadaCompleta && resBaja?.data?.ticketAnulacion) {
+          bajasImpresion.push({ anulacion: resBaja.data.ticketAnulacion, comanda: comandas.find((c) => String(c._id) === String(comandaId)) || comandas[0] });
+        }
       }
 
       const comandasActualizadas = await refrescarComandas();
       const sinComandasActivas = Array.isArray(comandasActualizadas) && comandasActualizadas.length === 0;
       if (rasterTicketRef.current) {
         for (const tb of bajasImpresion) {
+          if (tb?.anulacion) {
+            await imprimirTicketAnulacionMozo({
+              rasterizar: (payload) => rasterTicketRef.current?.rasterizar(payload),
+              comanda: tb.comanda,
+              ticketAnulacion: tb.anulacion,
+              mesa,
+            });
+            continue;
+          }
           await imprimirDatosTicketMozo({
             rasterizar: (payload) => rasterTicketRef.current?.rasterizar(payload),
             datos: tb.eliminados.datos,
@@ -2401,6 +2424,10 @@ const ComandaDetalleScreen = ({ route, navigation }) => {
   };
   
   const handleEliminarComanda = () => {
+    if (reservaSoloAdmin) {
+      Alert.alert('Reserva', MENSAJE_RESERVA_SOLO_ADMIN, [{ text: 'Entendido' }]);
+      return;
+    }
     if (detalleParaLlevarSinPago) {
       Alert.alert('Para llevar sin pago', MENSAJE_PARA_LLEVAR_SIN_PAGO, [{ text: 'Entendido' }]);
       return;
@@ -2536,12 +2563,25 @@ const ComandaDetalleScreen = ({ route, navigation }) => {
         usuarioId: userInfo._id
       });
       
-      await axios.put(endpoint, dataAEnviar, {
+      const resEliminar = await axios.put(endpoint, dataAEnviar, {
         timeout: 15000,
         headers: {
           'Content-Type': 'application/json'
         }
       });
+
+      if (resEliminar?.data?.ticketAnulacion && rasterTicketRef.current) {
+        try {
+          await imprimirTicketAnulacionMozo({
+            rasterizar: (payload) => rasterTicketRef.current?.rasterizar(payload),
+            comanda: comandas[0],
+            ticketAnulacion: resEliminar.data.ticketAnulacion,
+            mesa,
+          });
+        } catch (printErr) {
+          Alert.alert('Impresión', printErr?.message || 'La comanda se eliminó, pero no se imprimió el ticket de anulado.');
+        }
+      }
       
       Alert.alert('✓ Comanda Eliminada', 'La comanda fue eliminada correctamente.');
       setModalEliminarComandaVisible(false);

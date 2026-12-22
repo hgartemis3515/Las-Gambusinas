@@ -19,7 +19,8 @@ import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/nativ
 // 🔥 Usar axios configurado globalmente (timeout 10s, anti-bloqueo)
 import axios from "../../../config/axiosConfig";
 import RasterTicketCocina from "../../../utils/ticketRasterCocina";
-import { imprimirParejaBajaMozo, imprimirDatosTicketMozo } from "../../../utils/imprimirTicketsTermicos";
+import { imprimirParejaBajaMozo, imprimirDatosTicketMozo, imprimirTicketAnulacionMozo } from "../../../utils/imprimirTicketsTermicos";
+import { mozoPuedeEditarEliminarReserva, MENSAJE_RESERVA_SOLO_ADMIN } from "../../../utils/reservaAdminMozo";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { COMANDASEARCH_API_GET, SELECTABLE_API_GET, COMANDA_API, AREAS_API, MESAS_API_UPDATE, apiConfig } from "../../../apiConfig";
 import { getFallbackApiBase } from "../../../config/envDefaults";
@@ -2993,6 +2994,10 @@ const InicioScreen = () => {
   // ========== FIN FUNCIONES JUNTAR/SEPARAR ==========
 
   const handleEditarComanda = async (comanda) => {
+    if (!mozoPuedeEditarEliminarReserva(userInfo, comanda)) {
+      Alert.alert('Reserva', MENSAJE_RESERVA_SOLO_ADMIN, [{ text: 'Entendido' }]);
+      return;
+    }
     if (comandaBloqueadaPorCocina(comanda, permitirEditarEliminarTomadas)) {
       Alert.alert('En preparación', mensajeBloqueoCocina(comanda), [{ text: 'Entendido' }]);
       return;
@@ -3565,6 +3570,11 @@ const InicioScreen = () => {
       return;
     }
 
+    if (!mozoPuedeEditarEliminarReserva(userInfo, comandasMesa)) {
+      Alert.alert('Reserva', MENSAJE_RESERVA_SOLO_ADMIN, [{ text: 'Entendido' }]);
+      return;
+    }
+
     const comandaBloqueada = comandasMesa.find(c => comandaBloqueadaPorCocina(c, permitirEditarEliminarTomadas));
     if (comandaBloqueada) {
       Alert.alert('En preparación', mensajeBloqueoCocina(comandaBloqueada), [{ text: 'Entendido' }]);
@@ -3581,6 +3591,11 @@ const InicioScreen = () => {
   const handleAbrirEliminarPlatos = async (mesa, comandasMesa) => {
     if (!comandasMesa || comandasMesa.length === 0) {
       Alert.alert("Error", "No hay comandas activas en esta mesa");
+      return;
+    }
+
+    if (!mozoPuedeEditarEliminarReserva(userInfo, comandasMesa)) {
+      Alert.alert('Reserva', MENSAJE_RESERVA_SOLO_ADMIN, [{ text: 'Entendido' }]);
       return;
     }
 
@@ -3860,6 +3875,18 @@ const InicioScreen = () => {
           });
         } catch (printErr) {
           Alert.alert('Impresión', printErr?.message || 'Los platos se eliminaron, pero no se imprimieron los tickets.');
+        }
+      }
+      if (comandaEliminadaCompleta && response.data?.ticketAnulacion && rasterTicketRef.current) {
+        try {
+          await imprimirTicketAnulacionMozo({
+            rasterizar: (payload) => rasterTicketRef.current?.rasterizar(payload),
+            comanda: response.data.comanda || comandaEliminarPlatos,
+            ticketAnulacion: response.data.ticketAnulacion,
+            mesa: comandaEliminarPlatos?.mesas || mesaOpciones,
+          });
+        } catch (printErr) {
+          Alert.alert('Impresión', printErr?.message || 'La comanda se eliminó, pero no se imprimió el ticket de anulado.');
         }
       }
       
@@ -4347,6 +4374,11 @@ const InicioScreen = () => {
       return;
     }
 
+    if (!mozoPuedeEditarEliminarReserva(userInfo, comandasMesa)) {
+      Alert.alert('Reserva', MENSAJE_RESERVA_SOLO_ADMIN, [{ text: 'Entendido' }]);
+      return;
+    }
+
     // Encontrar la última comanda (la más reciente)
     const comandasOrdenadas = [...comandasMesa].sort((a, b) => {
       if (a.createdAt && b.createdAt) {
@@ -4436,6 +4468,19 @@ const InicioScreen = () => {
         },
         timeout: 10000 
       });
+
+      if (deleteResponse?.data?.ticketAnulacion && rasterTicketRef.current) {
+        try {
+          await imprimirTicketAnulacionMozo({
+            rasterizar: (payload) => rasterTicketRef.current?.rasterizar(payload),
+            comanda: deleteResponse.data.comanda || comandaAEliminar,
+            ticketAnulacion: deleteResponse.data.ticketAnulacion,
+            mesa: comandaAEliminar?.mesas || mesaOpciones,
+          });
+        } catch (printErr) {
+          Alert.alert('Impresión', printErr?.message || 'La comanda se eliminó, pero no se imprimió el ticket de anulado.');
+        }
+      }
       
       console.log("✅ Comanda eliminada del servidor con auditoría");
       
@@ -4790,6 +4835,10 @@ const InicioScreen = () => {
   };
 
   const handleEliminarComanda = async (comanda, mesa) => {
+    if (!mozoPuedeEditarEliminarReserva(userInfo, comanda)) {
+      Alert.alert('Reserva', MENSAJE_RESERVA_SOLO_ADMIN, [{ text: 'Entendido' }]);
+      return;
+    }
     if (comandaBloqueadaPorCocina(comanda, permitirEditarEliminarTomadas)) {
       Alert.alert('En preparación', mensajeBloqueoCocina(comanda), [{ text: 'Entendido' }]);
       return;
@@ -6825,6 +6874,8 @@ const InicioScreen = () => {
                 <Text style={styles.modalOpcionesButtonText}>Pagar</Text>
               </TouchableOpacity>
 
+              {mozoPuedeEditarEliminarReserva(userInfo, comandasOpciones) && (
+              <>
               <TouchableOpacity
                 style={[styles.modalOpcionesButton, styles.modalOpcionesButtonDanger]}
                 onPress={() => {
@@ -6857,6 +6908,8 @@ const InicioScreen = () => {
                 <MaterialCommunityIcons name="delete" size={24} color={theme.colors.text.white} />
                 <Text style={styles.modalOpcionesButtonText}>Eliminar Todas las Comandas</Text>
               </TouchableOpacity>
+              </>
+              )}
             </View>
           </View>
         </View>
