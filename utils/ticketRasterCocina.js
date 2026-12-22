@@ -165,6 +165,12 @@ function htmlCuerpo(datos) {
       html += `<div style="text-align:right;padding:4px 0 0;font-size:11px;">Descuento${mot}: -${esc(simbolo)}${fmt(desc)}</div>`;
     }
     html += `<div style="text-align:right;font-size:14px;font-weight:800;padding:4px 0 2px;border-top:1px solid #000;margin-top:4px;">TOTAL ${esc(simbolo)}${fmt(neto)}</div>`;
+    const adelantoPrint = Number(d.adelanto ?? d.montoCobrado);
+    if (Number.isFinite(adelantoPrint) && adelantoPrint > 0 && d.reserva === true) {
+      const pendientePrint = Math.max(0, Number((neto - adelantoPrint).toFixed(2)));
+      html += `<div style="text-align:right;font-size:12px;padding:2px 0;">Adelanto: -${esc(simbolo)}${fmt(adelantoPrint)}</div>`;
+      html += `<div style="text-align:right;font-size:13px;font-weight:800;padding:1px 0;">Pendiente: ${esc(simbolo)}${fmt(pendientePrint)}</div>`;
+    }
   }
   if (d.sinTotal === true || (d.anulacion && d.sinTotal !== true)) {
     html += '<div style="text-align:center;font-size:26px;font-weight:900;letter-spacing:1px;padding:6px 0 0;">ANULADO X</div>';

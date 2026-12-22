@@ -79,11 +79,12 @@ export function listarPlatosEnPantallaPago(comandas, esPagoAdelantado = false) {
   const items = [];
   (comandas || []).forEach((comanda) => {
     const comandaId = comanda._id?.toString?.() || comanda._id;
+    const reservaConSaldo = !!(comanda.origenReserva || comanda.origenCreacion === 'reserva');
     (comanda.platos || []).forEach((platoItem, index) => {
       if (platoItem.eliminado || platoItem.anulado) return;
       const estado = (platoItem.estado || '').toLowerCase();
       const estadoTicketPPA = platoItem.pagoAdelantado?.estadoTicket;
-      const tienePPA = estadoTicketPPA === 'pendiente_aprobacion' || estadoTicketPPA === 'aprobado';
+      const tienePPA = !reservaConSaldo && (estadoTicketPPA === 'pendiente_aprobacion' || estadoTicketPPA === 'aprobado');
 
       // Platos pagados siempre se muestran
       if (estado === 'pagado') {

@@ -49,6 +49,7 @@ import { calcularPrecioUnitarioConComplementos, textoOpcionComplemento, camposSn
 import { verificarYActualizarEstadoComanda, verificarComandasEnLote, invalidarCacheComandasVerificadas } from '../utils/verificarEstadoComanda';
 import configuracionService from '../services/configuracionService';
 import { getReglasBotonesComandaDetalle, puedeLiberarMesaTrasPPA, platoCobradoViaPPA, puedeLiberarComandaCostoCero, filtrarComandasElegiblesPPA } from '../helpers/pagoAdelantadoHelpers';
+import { desgloseAdelantoReservaMozo } from '../helpers/desgloseAdelantoReserva';
 import { calcularSubtotalPlatosPagables } from '../utils/pagoParcialHelpers';
 import { esSeleccionSinMesa, SELECCION_SIN_MESA } from '../utils/sinMesaOrden';
 import { leerOcultarParaLlevar } from '../utils/ocultarParaLlevar';
@@ -1184,21 +1185,31 @@ const ComandaDetalleScreen = ({ route, navigation }) => {
     return e === 'pedido' || e === 'en_espera' || e === 'recoger';
   });
   const platosActivosDetalle = todosLosPlatos.filter((p) => !p.eliminado && !p.anulado);
+  const reservaConSaldo = esReservaFlow
+    && String(reservaEfectiva?.pagoAdelantado?.estadoTicket || '').toLowerCase() === 'aprobado'
+    && (Number(reservaEfectiva?.pagoAdelantado?.montoPendiente) || 0) > 0.009;
+  const ppaComoPagado = (p) => platoCobradoViaPPA(p, { reservaConSaldo });
   const puedePagar = platosActivosDetalle.length > 0 && platosActivosDetalle.every((p) => {
     const e = (p.estado || '').toLowerCase();
-    if (platoCobradoViaPPA(p)) return true;
+    if (ppaComoPagado(p)) return true;
     return e === 'entregado' || e === 'pagado';
-  }) && platosActivosDetalle.some((p) => !platoCobradoViaPPA(p));
+  }) && platosActivosDetalle.some((p) => !ppaComoPagado(p));
   
   // 🔥 PAGO ADELANTADO (PPA): Reglas de habilitación de botones
   const reglasPPA = getReglasBotonesComandaDetalle(todosLosPlatos);
   const cobroAdelantadoVigente = platosActivosDetalle.length > 0
-    && platosActivosDetalle.every(platoCobradoViaPPA);
+    && platosActivosDetalle.every(ppaComoPagado);
   const abonoReservaMonto = Number(reservaEfectiva?.pagoAdelantado?.montoPagado) || 0;
   const subtotalPlatosReserva = todosLosPlatos.reduce((acc, p) => acc + ((Number(p.precio) || 0) * (Number(p.cantidad) || 1)), 0);
   const saldoReserva = esReservaFlow
     ? Math.max(0, subtotalPlatosReserva - abonoReservaMonto)
     : subtotalPlatosReserva;
+  const desgloseReservaCuadro = desgloseAdelantoReservaMozo({
+    totalCuenta: Number(totales.total) || 0,
+    adelanto: abonoReservaMonto,
+    estadoTicket: reservaEfectiva?.pagoAdelantado?.estadoTicket,
+    esReserva: esReservaFlow,
+  });
   const puedeLiberarReserva = esReservaFlow && puedePagar && saldoReserva <= 0.009;
   const puedeConfirmarEntrega = puedeLiberarMesaTrasPPA(todosLosPlatos);
   const netoCobroDetalle = Number(Math.max(0, brutoGrupoComandas(comandas) - montoDescuentoGrupo(comandas)).toFixed(2));
@@ -3160,6 +3171,7 @@ const ComandaDetalleScreen = ({ route, navigation }) => {
         mesa={mesa}
         comanda={comandaPrincipal}
         comandas={comandas}
+        reserva={reservaEfectiva}
         onSync={refrescarComandas}
         navigation={navigation}
         connectionStatus={localConnectionStatus}
@@ -3253,6 +3265,13 @@ const ComandaDetalleScreen = ({ route, navigation }) => {
                   : '—'}
               </Text>
             </Text>
+            {!!reservaEfectiva?.clienteTelefono && (
+              <Text style={{ fontSize: 11, color: themeColors.colors?.text?.secondary || '#6B7280' }}>
+                Teléfono: <Text style={{ fontWeight: '700', color: themeColors.colors?.text?.primary || '#111827' }}>
+                  {reservaEfectiva.clienteTelefono}
+                </Text>
+              </Text>
+            )}
           </View>
         </View>
       )}
@@ -3348,12 +3367,32 @@ const ComandaDetalleScreen = ({ route, navigation }) => {
                 </View>
                 <View style={[styles.totalRow, styles.totalRowFinal, { borderTopColor: isDark ? '#374151' : (themeColors.colors?.border || themeColors.border || '#E5E7EB') }]}>
                   <Text style={[styles.totalLabel, styles.totalLabelFinal, { color: isDark ? '#FFFFFF' : (themeColors.colors?.text?.primary || themeColors.text?.primary || '#1F2937') }]}>
-                    TOTAL:
+                    {desgloseReservaCuadro.mostrar ? 'Total cuenta:' : 'TOTAL:'}
                   </Text>
                   <Text style={[styles.totalValue, styles.totalValueFinal, { color: '#059669' }]}>
                     {totales.simboloMoneda} {totales.total}
                   </Text>
                 </View>
+                {desgloseReservaCuadro.mostrar && (
+                  <>
+                    <View style={[styles.totalRow, { borderBottomWidth: 0 }]}>
+                      <Text style={[styles.totalLabel, { color: '#7C3AED', fontWeight: '700' }]}>
+                        Adelanto{desgloseReservaCuadro.cobrado ? ' cobrado' : ''}:
+                      </Text>
+                      <Text style={[styles.totalValue, { color: '#7C3AED', fontWeight: '800' }]}>
+                        − {totales.simboloMoneda} {desgloseReservaCuadro.adelanto.toFixed(2)}
+                      </Text>
+                    </View>
+                    <View style={[styles.totalRow, styles.totalRowFinal, { borderTopColor: isDark ? '#374151' : (themeColors.colors?.border || themeColors.border || '#E5E7EB') }]}>
+                      <Text style={[styles.totalLabel, styles.totalLabelFinal, { color: '#B45309' }]}>
+                        Pendiente:
+                      </Text>
+                      <Text style={[styles.totalValue, styles.totalValueFinal, { color: '#B45309' }]}>
+                        {totales.simboloMoneda} {desgloseReservaCuadro.pendiente.toFixed(2)}
+                      </Text>
+                    </View>
+                  </>
+                )}
               </View>
             </>
           )}

@@ -67,8 +67,9 @@ export function filtrarComandasElegiblesPPA(comandas) {
  * @returns {Object} Reglas de habilitación
  */
 /** Plato ya cobrado por PPA (ticket pendiente o aprobado). */
-export function platoCobradoViaPPA(plato) {
+export function platoCobradoViaPPA(plato, opts = {}) {
   if (!plato?.pagoAdelantado) return false;
+  if (opts.reservaConSaldo === true) return false;
   if (plato.pagoAdelantado.cobrado === true) return true;
   const et = plato.pagoAdelantado.estadoTicket;
   return et === 'pendiente_aprobacion' || et === 'aprobado';

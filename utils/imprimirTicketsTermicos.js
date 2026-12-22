@@ -75,6 +75,8 @@ export function datosRasterDesdeTicket(datos) {
     clienteNombre: d.clienteNombre || '',
     sinMesa: d.sinMesa === true,
     reserva: d.reserva === true,
+    adelanto: d.adelanto ?? d.montoCobrado ?? null,
+    montoCobrado: d.montoCobrado ?? d.adelanto ?? null,
     fechaAtencion: d.fechaAtencion || '',
     esPrueba: d.esPrueba === true,
     sinTotal: d.sinTotal === true,

@@ -13,7 +13,7 @@ import { textoMesaConApodo } from '../utils/apodosMesa';
  * FASE 4.1: Incluye indicador de estado online/offline
  * Elimina el espacio negro del header del Stack Navigator
  */
-const HeaderComandaDetalle = ({ mesa, comanda, comandas, onSync, onImprimir, navigation, connectionStatus = 'desconectado', isConnected = false, reconnectAttempts = 0 }) => {
+const HeaderComandaDetalle = ({ mesa, comanda, comandas, reserva, onSync, onImprimir, navigation, connectionStatus = 'desconectado', isConnected = false, reconnectAttempts = 0 }) => {
   const { apodoDe } = useApodosMesa();
   const etiquetaMesa = mesa?.sinMesa ? 'Sin mesa' : textoMesaConApodo(mesa, apodoDe(mesa));
   const listaNumeros = (comandas && comandas.length) ? comandas : [comanda];
@@ -135,6 +135,9 @@ const HeaderComandaDetalle = ({ mesa, comanda, comandas, onSync, onImprimir, nav
           <Text style={styles.headerText}>Mesa: {etiquetaMesa}</Text>
           {(comanda?.clienteNombre || comanda?.clienteNombreParaLlevar) ? (
             <Text style={[styles.headerText, { fontWeight: '800' }]}> • {comanda.clienteNombre || comanda.clienteNombreParaLlevar}</Text>
+          ) : null}
+          {reserva?.clienteTelefono ? (
+            <Text style={[styles.headerText, { fontWeight: '700' }]}> • {reserva.clienteTelefono}</Text>
           ) : null}
           <Text style={styles.headerText}> • </Text>
           <Text style={styles.headerText}>{fechaComanda}</Text>
