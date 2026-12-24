@@ -7,6 +7,7 @@ import {
   platoVarianteSumaDeshabilitada,
   platoOpCantidades,
 } from './variantePlato';
+import { clampCantidadPlato } from './cantidadPlato.js';
 
 /**
  * Grupos de complementos del plato.
@@ -139,7 +140,7 @@ export function resolverPartesComplementos(plato, complementosSeleccionados, can
   if (Array.isArray(partesExplicitas) && partesExplicitas.length > 0) {
     return partesExplicitas.map((p) => ({
       complementos: Array.isArray(p.complementos) ? p.complementos : [],
-      cantidad: Math.max(1, Math.min(99, Number(p.cantidad) || 1)),
+      cantidad: clampCantidadPlato(p.cantidad),
       nombreCocinaPedido: p.nombreCocinaPedido || '',
       variantePlato: p.variantePlato || null,
     }));

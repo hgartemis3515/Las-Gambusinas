@@ -43,6 +43,7 @@ import { esMesaEspecial, esMesaInvitados, mesaBloqueada, mesaPermiteDescuentoAdm
 import { resolverPlatoConGrupos, guarnicionesElegidas, cantidadGuarnicionEfectiva, mismasGuarniciones, preseleccionComplementosDePlato, platoEditableEnOrdenes, resolverPartesComplementos } from "../../../utils/platoGuarniciones";
 import { fusionarGuarnicionesPreseleccionadasEnLista } from "../../../utils/unidadesComplemento";
 import { hidratarUnidadesDesdeLineas, cantidadDeLinea } from "../../../utils/unidadesComplemento";
+import { clampCantidadPlato, MAX_CANTIDAD_PLATO } from "../../../utils/cantidadPlato";
 import { platoRequiereNumeroSerie, numeroSerieEsValido, normalizarNumeroSerie } from "../../../utils/numeroSeriePlato";
 import { mismaVariantePlato, esSeleccionVariantePlato, nombreVisibleConVariante } from "../../../utils/variantePlato";
 import { platoRequiereModalAlSumar, platoRequiereModalOp, ultimaLineaDelPlato, lineasDelPlatoEnCarrito, platoCoincideBusqueda, ordenarPlatosPorCodigoBusqueda, expandirFilasBuscadorPlatos, categoriasDePlato, platoEsDeCategoria, idCatalogoBuscador } from "../../../utils/platoBuscador";
@@ -806,13 +807,13 @@ const OrdenesScreen = ({ route }) => {
   };
 
   const handleAddPlato = (plato, cantidadPlatos = 1) => {
-    const n = Math.max(1, Math.min(99, Number(cantidadPlatos) || 1));
+    const n = clampCantidadPlato(cantidadPlatos);
     if (!platoRequiereModalAlSumar(plato) && platoRequiereModalOp(plato)) {
       const ultima = ultimaLineaDelPlato(selectedPlatos, plato, tipoServicioMenuActual(), { exacto: true });
       if (ultima) {
         const id = ultima.instanceId || ultima._id;
         const current = cantidadDeLinea(ultima, cantidades);
-        const newCant = Math.min(99, current + n);
+        const newCant = Math.min(MAX_CANTIDAD_PLATO, current + n);
         setCantidades({ ...cantidades, [id]: newCant });
         setSelectedPlatos(selectedPlatos.map((p) =>
           (p.instanceId || p._id) === id ? { ...p, cantidad: newCant } : p
@@ -984,7 +985,7 @@ const OrdenesScreen = ({ route }) => {
   // Función para agregar un plato sin complementos (comportamiento original)
   const agregarPlatoSinComplementos = (plato, complementosSeleccionados = [], notaEspecial = "", precioUnitarioV3 = null, extraComplementosV3 = null, cantidadPlatos = 1, tipoServicioOverride = null, metaVariante = null) => {
     marcarInicioArmado();
-    const n = Math.max(1, Math.min(99, Number(cantidadPlatos) || 1));
+    const n = clampCantidadPlato(cantidadPlatos);
     const tipoServicio = esSeleccionSinMesa(selectedMesa)
       ? TIPO_PARA_LLEVAR
       : (tipoServicioOverride
@@ -1039,7 +1040,7 @@ const OrdenesScreen = ({ route }) => {
     let nextCant;
     if (existsWithSameComplements) {
       const id = existsWithSameComplements.instanceId || existsWithSameComplements._id;
-      const newCant = Math.min(99, (prevCant[id] || existsWithSameComplements.cantidad || 1) + n);
+      const newCant = Math.min(MAX_CANTIDAD_PLATO, (prevCant[id] || existsWithSameComplements.cantidad || 1) + n);
       nextCant = { ...prevCant, [id]: newCant };
       nextPlatos = prevPlatos.map((p) =>
         (p.instanceId || p._id) === id ? { ...p, cantidad: newCant } : p
@@ -1101,15 +1102,11 @@ const OrdenesScreen = ({ route }) => {
         (p) => (p.instanceId || p._id) === editandoInstanceId
       );
       if (linea) {
-        const n = Math.max(
-          1,
-          Math.min(
-            99,
-            Number(_cantidadPlatos)
-              || cantidadesRef.current[editandoInstanceId]
-              || linea.cantidad
-              || 1
-          )
+        const n = clampCantidadPlato(
+          Number(_cantidadPlatos)
+            || cantidadesRef.current[editandoInstanceId]
+            || linea.cantidad
+            || 1
         );
         const partes = resolverPartesComplementos(linea, compsIn, n, partesIn);
         const parte0 = partes[0] || { complementos: compsIn, cantidad: n };
@@ -1178,7 +1175,7 @@ const OrdenesScreen = ({ route }) => {
     }
     if (platoParaComplementar) {
       const nombre = platoParaComplementar.nombre;
-      const n = Math.max(1, Math.min(99, Number(_cantidadPlatos) || 1));
+      const n = clampCantidadPlato(_cantidadPlatos);
       const partes = resolverPartesComplementos(platoParaComplementar, compsIn, n, partesIn);
       const afectan = platoParaComplementar.complementosAfectanPrecio !== false;
       const serie = normalizarNumeroSerie(numeroSerie);
@@ -1261,7 +1258,7 @@ const OrdenesScreen = ({ route }) => {
     if (!linea) return;
 
     const current = cantidades[platoInstanceId] || 1;
-    const newCant = Math.max(1, current + delta);
+    const newCant = clampCantidadPlato(current + delta);
     setCantidades({ ...cantidades, [platoInstanceId]: newCant });
     setSelectedPlatos(selectedPlatos.map((p) =>
       (p.instanceId || p._id) === platoInstanceId ? { ...p, cantidad: newCant } : p
@@ -1272,7 +1269,7 @@ const OrdenesScreen = ({ route }) => {
     if (!platoRequiereModalAlSumar(platoLinea, platos)) {
       const id = platoLinea.instanceId || platoLinea._id;
       const current = cantidades[id] || 1;
-      const newCant = current + 1;
+      const newCant = clampCantidadPlato(current + 1);
       setCantidades({ ...cantidades, [id]: newCant });
       setSelectedPlatos(selectedPlatos.map((p) =>
         (p.instanceId || p._id) === id ? { ...p, cantidad: newCant } : p

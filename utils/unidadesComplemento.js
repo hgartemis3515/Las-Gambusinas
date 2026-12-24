@@ -14,6 +14,7 @@ import {
   chunkSlotsOp,
   seleccionesOpDesdeOrden,
 } from './variantePlato';
+import { clampCantidadPlato } from './cantidadPlato.js';
 
 export function claveGrupoNombre(v) {
   return String(v || '').trim().toLowerCase();
@@ -251,7 +252,7 @@ export function fusionarGuarnicionEnUnidadesOp(plato, unidadesOp, unidadFuente) 
 }
 
 export function complementosPorUnidadDesdeLinea(plato, iniciales, nPlatos) {
-  const n = Math.max(1, Math.min(99, Number(nPlatos) || 1));
+  const n = clampCantidadPlato(nPlatos);
   const defs = preseleccionComplementosDePlato(plato);
   const fuente = Array.isArray(iniciales) ? iniciales : defs;
   const { garnishes: garnRaw, extras } = extrasYGuarniciones(plato, fuente);
@@ -301,7 +302,7 @@ export function cantidadDeLinea(linea, cantidadesMap) {
   const id = linea.instanceId || linea._id;
   const fromMap = cantidadesMap && id != null ? cantidadesMap[id] : null;
   const n = Number(fromMap != null ? fromMap : linea.cantidad);
-  return Math.max(1, Math.min(99, Number.isFinite(n) ? n : 1));
+  return clampCantidadPlato(Number.isFinite(n) ? n : 1);
 }
 
 /** Una receta N por cada unidad ya pedida (varias líneas del mismo plato). */

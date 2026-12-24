@@ -7,6 +7,8 @@
  * (Pollo leña + Pierna → Pollo leña Pierna).
  */
 
+import { clampCantidadOpcion } from './cantidadPlato.js';
+
 const MAX_NOMBRE_COCINA_PEDIDO = 80;
 
 function claveGrupo(v) {
@@ -90,7 +92,7 @@ export function saboresPorUnidadDePlato(plato) {
 export function expandirSlotsOp(vars) {
   const slots = [];
   (Array.isArray(vars) ? vars : []).forEach((v) => {
-    const q = Math.max(0, Math.min(99, Number(v?.cantidad) || 0));
+    const q = clampCantidadOpcion(v?.cantidad);
     for (let i = 0; i < q; i += 1) slots.push({ ...v, cantidad: 1 });
   });
   return slots;
@@ -163,7 +165,7 @@ export function ordenOpDesdeUnidades(unidades, grupoNombre) {
     }
     const mapa = (g && u?.selecciones && u.selecciones[g]) || {};
     Object.entries(mapa).forEach(([op, cant]) => {
-      const q = Math.max(0, Math.min(99, Number(cant) || 0));
+      const q = clampCantidadOpcion(cant);
       for (let i = 0; i < q; i += 1) out.push(op);
     });
   });
@@ -216,7 +218,7 @@ export function textosOpDeEstado(plato, estado) {
   if (!orden.length) {
     const mapa = (estado?.selecciones && estado.selecciones[g.grupo]) || {};
     Object.entries(mapa).forEach(([op, cant]) => {
-      const q = Math.max(0, Math.min(99, Number(cant) || 0));
+      const q = clampCantidadOpcion(cant);
       for (let i = 0; i < q; i += 1) orden.push(op);
     });
   }

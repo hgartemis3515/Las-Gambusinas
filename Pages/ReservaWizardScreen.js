@@ -21,6 +21,7 @@ import RasterTicketCocina from "../utils/ticketRasterCocina";
 import { imprimirTicketsMozoYCocina } from "../utils/imprimirTicketsTermicos";
 import { resolverPlatoConGrupos, guarnicionesElegidas, preseleccionComplementosDePlato, cantidadGuarnicionEfectiva, platoEditableEnOrdenes, resolverPartesComplementos } from "../utils/platoGuarniciones";
 import { hidratarUnidadesDesdeLineas, cantidadDeLinea, fusionarGuarnicionesPreseleccionadasEnLista } from "../utils/unidadesComplemento";
+import { clampCantidadPlato } from "../utils/cantidadPlato";
 import { numeroSerieEsValido, normalizarNumeroSerie } from "../utils/numeroSeriePlato";
 import { mismaVariantePlato, esSeleccionVariantePlato } from "../utils/variantePlato";
 import { platoRequiereModalAlSumar, platoRequiereModalOp, ultimaLineaDelPlato, lineasDelPlatoEnCarrito, cantidadTotalDelPlato, platoCoincideBusqueda, expandirFilasBuscadorPlatos, ordenarPlatosMenu, categoriasDePlato, platoEsDeCategoria } from "../utils/platoBuscador";
@@ -440,7 +441,7 @@ export default function ReservaWizardScreen() {
 
   // --- Platos con instancias + complementos ---
   const agregarPlato = (plato, complementosSeleccionados = [], notaEspecial = "", precioUnitario = null, extraComplementosV3 = null, cantidadPlatos = 1, tipoServicioOverride = null, metaVariante = null) => {
-    const n = Math.max(1, Math.min(99, Number(cantidadPlatos) || 1));
+    const n = clampCantidadPlato(cantidadPlatos);
     const tipoServicio = tipoServicioOverride || (tipoServicioModal === "para_llevar" ? "para_llevar" : "mesa");
     const instanceId = `${plato._id}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     const pu = precioUnitario != null ? Number(precioUnitario) : Number(plato.precio || 0);
@@ -479,7 +480,7 @@ export default function ReservaWizardScreen() {
   };
 
   const tocarPlato = (plato, cantidadPlatos = 1) => {
-    const n = Math.max(1, Math.min(99, Number(cantidadPlatos) || 1));
+    const n = clampCantidadPlato(cantidadPlatos);
     if (!platoRequiereModalAlSumar(plato) && platoRequiereModalOp(plato)) {
       const ultima = ultimaLineaDelPlato(selPlatos, plato, tipoServicioModal, { exacto: true });
       if (ultima) {
@@ -648,7 +649,7 @@ export default function ReservaWizardScreen() {
       return;
     }
     if (platoParaComplementar) {
-      const n = Math.max(1, Math.min(99, Number(_cantidadPlatos) || 1));
+      const n = clampCantidadPlato(_cantidadPlatos);
       const partes = resolverPartesComplementos(platoParaComplementar, complementosSeleccionados, n, _partes);
       const afectan = platoParaComplementar.complementosAfectanPrecio !== false;
       const serie = normalizarNumeroSerie(numeroSerie);

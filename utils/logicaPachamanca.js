@@ -1,3 +1,5 @@
+import { clampCantidadPlato } from './cantidadPlato.js';
+
 export const LOGICA_PACHAMANCA_KEY = '@lasgambusinas_logica_pachamanca';
 
 /** 1 (default): llenar de a N sabores por pachamanca, en orden de toques. */
@@ -35,7 +37,7 @@ export function parseLogicaPachamanca(raw) {
 }
 
 export function slotsOpNecesarios(logica, nPachamancas, saboresPorUnidad) {
-  const n = Math.max(1, Math.min(99, Number(nPachamancas) || 1));
+  const n = clampCantidadPlato(nPachamancas);
   const sab = Math.max(1, Math.min(8, Number(saboresPorUnidad) || 1));
   if (logica === LOGICA_PACHAMANCA_MISMA) return sab;
   return n * sab;

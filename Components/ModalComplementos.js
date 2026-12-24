@@ -32,6 +32,7 @@ import { useLogicaPachamanca } from "../context/LogicaPachamancaContext";
 import { normalizarNumeroSerie, numeroSerieEsValido, platoRequiereNumeroSerie } from "../utils/numeroSeriePlato";
 import { grupoVisibleEnFoco } from "../utils/platoBuscador";
 import { LOGICA_PACHAMANCA_MISMA, slotsOpNecesarios } from "../utils/logicaPachamanca";
+import { clampCantidadPlato, MAX_CANTIDAD_PLATO } from "../utils/cantidadPlato";
 
 const findGrupoModal = (grupos, nombre) => {
   const key = String(nombre || "").trim().toLowerCase();
@@ -65,6 +66,7 @@ const ModalComplementos = ({ visible, plato, onConfirm, onClose, complementosIni
   const [variacionesPorGrupo, setVariacionesPorGrupo] = useState({});
   const [notaEspecial, setNotaEspecial] = useState("");
   const [cantidadClones, setCantidadClones] = useState(1);
+  const [qtyDraft, setQtyDraft] = useState(null);
   const [ordenSabores, setOrdenSabores] = useState([]);
   const [numeroSerie, setNumeroSerie] = useState("");
   const [kbH, setKbH] = useState(0);
@@ -110,9 +112,10 @@ const ModalComplementos = ({ visible, plato, onConfirm, onClose, complementosIni
   useLayoutEffect(() => {
     if (!visible) {
       initKeyRef.current = "";
+      setQtyDraft(null);
       return;
     }
-    const nInit = Math.max(1, Math.min(99, Number(cantidadLinea) || seedLen || 1));
+    const nInit = clampCantidadPlato(Number(cantidadLinea) || seedLen || 1);
     const baseKey = `${platoKey}|${modoEdicion ? "edicion" : "nuevo"}|${focoModo || ""}|${ocultarSumar ? 1 : 0}`;
     const initKey = `${baseKey}|${nInit}|${seedLen}`;
     if (initKeyRef.current === initKey) return;
@@ -228,7 +231,7 @@ const ModalComplementos = ({ visible, plato, onConfirm, onClose, complementosIni
     const misma = logicaPachamanca === LOGICA_PACHAMANCA_MISMA;
     const n = sab <= 1
       ? Math.max(1, (Array.isArray(orden) ? orden.length : 0) || 1)
-      : Math.max(1, Math.min(99, Number(nPach) || 1));
+      : clampCantidadPlato(nPach);
     const prevUnits = (unidadesRef.current || []).map((u) => cloneUnidadEstado(u));
     const opUnits = unidadesOpDesdeOrden(g.grupo, orden, sab, n, misma);
     unidadesRef.current = opUnits.map((u, i) =>
@@ -245,13 +248,13 @@ const ModalComplementos = ({ visible, plato, onConfirm, onClose, complementosIni
     const esVar = grupoEsVariantePlato(grupoCfg);
     const esOpCant = grupoOpCantidades(grupoCfg);
     const sumaLibre = grupoVarianteSumaDeshabilitada(grupoCfg);
-    const n = Math.max(1, Math.min(99, Number(cantidadClones) || 1));
+    const n = clampCantidadPlato(cantidadClones);
     const totGarn = false;
     const nSab = saboresPorUnidadDePlato(plato);
     const esAnexar = grupoAnexaNombre(grupoCfg) || esOpCant;
     const flujoCantidadPieza = esAnexar && nSab <= 1;
     const maxSlotsOp = esAnexar
-      ? (nSab <= 1 ? 99 : nSab)
+      ? (nSab <= 1 ? MAX_CANTIDAD_PLATO : nSab)
       : 1;
 
     // Validar límites
@@ -440,7 +443,7 @@ const ModalComplementos = ({ visible, plato, onConfirm, onClose, complementosIni
     }));
   }, [getCantidadOpcion, variacionesPorGrupo, incrementarOpcion, toggleOpcion]);
 
-  const nClones = Math.max(1, Math.min(99, Number(cantidadClones) || 1));
+  const nClones = clampCantidadPlato(cantidadClones);
   const hayVarianteMix = gruposVarianteDePlato(plato).length > 0;
   const hayAnexarNombre = gruposAnexarNombreDePlato(plato).length > 0;
   const sumaMixLibre = platoVarianteSumaDeshabilitada(plato);
@@ -456,13 +459,13 @@ const ModalComplementos = ({ visible, plato, onConfirm, onClose, complementosIni
       ? 0
       : Math.min(nClones - 1, Math.floor((ordenSabores.length || 0) / Math.max(1, nSaboresOp))));
   const maxSlotsOp = opFlujoCantidad
-    ? (nSaboresOp <= 1 ? 99 : slotsOpNecesarios(logicaPachamanca, nClones, nSaboresOp))
+    ? (nSaboresOp <= 1 ? MAX_CANTIDAD_PLATO : slotsOpNecesarios(logicaPachamanca, nClones, nSaboresOp))
     : (editarPorUnidad ? nSaboresOp : slotsOpNecesarios(logicaPachamanca, nClones, nSaboresOp));
   const usarTotalesGarn = false;
   const mixSum = useMemo(() => {
     return gruposVarianteDePlato(plato).reduce((s, g) => s + getTotalUnidadesGrupo(g.grupo), 0);
   }, [plato, getTotalUnidadesGrupo, seleccionesPorGrupo]);
-  const factorPedido = sumaMixLibre ? Math.max(1, Math.min(99, mixSum)) : nClones;
+  const factorPedido = sumaMixLibre ? clampCantidadPlato(mixSum) : nClones;
   const mostrarOpEnGuarnicion = hayAnexarNombre && focoModo !== 'anexarNombre';
   const mostrarBadgeOpN = mostrarOpEnGuarnicion || (focoModo === 'anexarNombre' && nSaboresOp > 1);
   const textosOpActiva = mostrarBadgeOpN
@@ -511,7 +514,7 @@ const ModalComplementos = ({ visible, plato, onConfirm, onClose, complementosIni
         ? (sumaLibre ? (grupo.minUnidadesGrupo || (grupo.obligatorio ? 1 : 0) || 1) : (editarPorUnidad ? 1 : nClones))
         : minBase * (totGarn ? nClones : 1);
       const maxUnidades = esOpCant
-        ? (nSaboresOp <= 1 ? 99 : maxSlotsOp)
+        ? (nSaboresOp <= 1 ? MAX_CANTIDAD_PLATO : maxSlotsOp)
         : esVar
         ? (sumaLibre ? grupo.maxUnidadesGrupo : (editarPorUnidad ? 1 : nClones))
         : (grupo.maxUnidadesGrupo == null
@@ -658,9 +661,18 @@ const ModalComplementos = ({ visible, plato, onConfirm, onClose, complementosIni
     i !== unidadActiva && !unidadSeleccionValida(u)
   ));
 
+  const aplicarCantidadClones = (target) => {
+    const oldN = clampCantidadPlato(cantidadClones);
+    const newN = clampCantidadPlato(target);
+    if (newN === oldN) return;
+    cambiarClonesDesdeHasta(oldN, newN);
+  };
+
   const cambiarClones = (delta) => {
-    const oldN = Math.max(1, Math.min(99, Number(cantidadClones) || 1));
-    const newN = Math.max(1, Math.min(99, oldN + delta));
+    aplicarCantidadClones(clampCantidadPlato(cantidadClones) + delta);
+  };
+
+  const cambiarClonesDesdeHasta = (oldN, newN) => {
     if (newN === oldN) return;
     if (opFlujoCantidad) {
       const sab = saboresPorUnidadDePlato(plato);
@@ -696,6 +708,7 @@ const ModalComplementos = ({ visible, plato, onConfirm, onClose, complementosIni
         aplicarUnidadEstado(list[i]);
       }
     }
+    cantidadClonesRef.current = newN;
     setCantidadClones(newN);
   };
 
@@ -805,6 +818,13 @@ const ModalComplementos = ({ visible, plato, onConfirm, onClose, complementosIni
   const serieValida = !!focoModo || !requiereSerie || numeroSerieEsValido(numeroSerie);
 
   const handleConfirmar = () => {
+    const nAhora = qtyDraft != null && qtyDraft !== ""
+      ? clampCantidadPlato(qtyDraft)
+      : clampCantidadPlato(cantidadClonesRef.current);
+    if (nAhora !== clampCantidadPlato(cantidadClonesRef.current)) {
+      aplicarCantidadClones(nAhora);
+    }
+    setQtyDraft(null);
     if (!obligatoriosCompletos || hayErrores || hayErroresOtrasUnidades || !serieValida) return false;
 
     if (opFlujoCantidad && grupoOpCantidadesDePlato(plato)) {
@@ -815,11 +835,11 @@ const ModalComplementos = ({ visible, plato, onConfirm, onClose, complementosIni
     const list = unidadesRef.current;
     if (!list.length) list.push(snapshotUnidadActual());
     if (!opFlujoCantidad) {
-      if (nClones > list.length) {
+      if (nAhora > list.length) {
         const plantilla = cloneUnidadEstado(plantillaDefaultRef.current || list[0] || snapshotUnidadActual());
-        while (list.length < nClones) list.push(cloneUnidadEstado(plantilla));
-      } else if (nClones < list.length) {
-        list.length = nClones;
+        while (list.length < nAhora) list.push(cloneUnidadEstado(plantilla));
+      } else if (nAhora < list.length) {
+        list.length = nAhora;
       }
     }
 
@@ -906,7 +926,7 @@ const ModalComplementos = ({ visible, plato, onConfirm, onClose, complementosIni
     let partes;
     if (sumaMixLibre) {
       complementosSeleccionados = unidadesComps[0] || [];
-      nPedido = Math.max(1, Math.min(99, mixSum));
+      nPedido = clampCantidadPlato(mixSum);
       partes = null;
     } else {
       partes = fusionarUnidadesComplementos(plato, unidadesComps);
@@ -926,7 +946,7 @@ const ModalComplementos = ({ visible, plato, onConfirm, onClose, complementosIni
       numeroSerie: requiereSerie ? normalizarNumeroSerie(numeroSerie) : "",
       _precioUnitario: calc.precioUnitario,
       _extraComplementos: calc.extraComplementos,
-      _cantidadPlatos: Math.max(1, Math.min(99, nPedido)),
+      _cantidadPlatos: clampCantidadPlato(nPedido),
       ...(partes ? { _partes: partes } : {}),
     });
 
@@ -934,6 +954,7 @@ const ModalComplementos = ({ visible, plato, onConfirm, onClose, complementosIni
     setOrdenSabores([]);
     setNotaEspecial("");
     setCantidadClones(1);
+    setQtyDraft(null);
     setNumeroSerie("");
     setUnidadActiva(0);
     unidadesRef.current = [];
@@ -952,6 +973,7 @@ const ModalComplementos = ({ visible, plato, onConfirm, onClose, complementosIni
     setOrdenSabores([]);
     setNotaEspecial("");
     setCantidadClones(1);
+    setQtyDraft(null);
     setNumeroSerie("");
     setUnidadActiva(0);
     unidadesRef.current = [];
@@ -1135,13 +1157,27 @@ const ModalComplementos = ({ visible, plato, onConfirm, onClose, complementosIni
                   >
                     <MaterialCommunityIcons name="minus" size={iconSizeQty} color={theme.colors.text.white} />
                   </TouchableOpacity>
-                  <Text style={styles.qtyText} accessibilityLabel={`Cantidad ${nClones}`}>
-                    {nClones}
-                  </Text>
+                  <TextInput
+                    style={styles.qtyText}
+                    value={qtyDraft != null ? qtyDraft : String(nClones)}
+                    onChangeText={(t) => setQtyDraft(String(t || "").replace(/\D/g, "").slice(0, 4))}
+                    onBlur={() => {
+                      if (qtyDraft != null && qtyDraft !== "") aplicarCantidadClones(qtyDraft);
+                      setQtyDraft(null);
+                    }}
+                    onSubmitEditing={() => {
+                      if (qtyDraft != null && qtyDraft !== "") aplicarCantidadClones(qtyDraft);
+                      setQtyDraft(null);
+                    }}
+                    keyboardType="number-pad"
+                    maxLength={4}
+                    selectTextOnFocus
+                    accessibilityLabel={`Cantidad ${nClones}`}
+                  />
                   <TouchableOpacity
-                    style={[styles.qtyBtn, estiloQty, nClones >= 99 && styles.cantidadButtonDisabled]}
+                    style={[styles.qtyBtn, estiloQty, nClones >= MAX_CANTIDAD_PLATO && styles.cantidadButtonDisabled]}
                     onPress={() => cambiarClones(1)}
-                    disabled={nClones >= 99}
+                    disabled={nClones >= MAX_CANTIDAD_PLATO}
                     accessibilityLabel="Sumar uno"
                   >
                     <MaterialCommunityIcons name="plus" size={iconSizeQty} color={theme.colors.text.white} />
@@ -1706,7 +1742,8 @@ const modalComplementosStyles = (theme) =>
     qtyText: {
       fontSize: 18,
       fontWeight: "700",
-      minWidth: 22,
+      minWidth: 40,
+      paddingVertical: 0,
       textAlign: "center",
       color: theme.colors.text.primary,
     },

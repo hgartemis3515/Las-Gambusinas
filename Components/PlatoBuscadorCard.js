@@ -8,6 +8,7 @@ import { themeLight } from '../constants/theme';
 import { platoMuestraBotonG, platoMuestraBotonV, codigoMozoVisible } from '../utils/platoBuscador';
 import { resumenMarcasGuarnicion } from '../utils/platoGuarniciones';
 import { ESTILO_CANTIDAD_AGREGAR } from '../utils/botonCantidadPlato';
+import { clampCantidadPlato, MAX_CANTIDAD_PLATO } from '../utils/cantidadPlato';
 
 /**
  * Cuadro de plato en buscadores de mozos: SUMAR es - # +, G guarniciones, OP opciones de nombre.
@@ -203,7 +204,7 @@ function PlatoBuscadorCard({
               <Text style={styles.qtyText}>{qtyAdd}</Text>
               <TouchableOpacity
                 style={[styles.qtyBtn, estiloQty]}
-                onPress={() => setQtyAdd((n) => Math.min(99, n + 1))}
+                onPress={() => setQtyAdd((n) => Math.min(MAX_CANTIDAD_PLATO, n + 1))}
                 accessibilityLabel="Sumar uno a agregar"
               >
                 <MaterialCommunityIcons name="plus" size={iconSizeQty} color={theme.colors.text.white} />
@@ -211,7 +212,7 @@ function PlatoBuscadorCard({
               <TouchableOpacity
                 style={[styles.btnAgregar, agregarHecho && styles.btnAgregarHecho]}
                 onPress={() => {
-                  const n = Math.max(1, Math.min(99, qtyAdd));
+                  const n = clampCantidadPlato(qtyAdd);
                   setAgregarFlash(true);
                   onAdd?.(plato, n);
                   setQtyAdd(1);

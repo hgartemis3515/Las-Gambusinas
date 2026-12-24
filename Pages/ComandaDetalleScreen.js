@@ -39,6 +39,7 @@ import { mesaOcupadaPorOtroMozo, mensajeMesaOtroMozo, mozoAsignadoEnComandas } f
 import { esMesaEspecial, esMesaInvitados } from '../utils/mesaEspecial';
 import { resolverPlatoConGrupos, guarnicionesElegidas, idCatalogoPlato, cantidadGuarnicionEfectiva, preseleccionComplementosDePlato, mismasGuarniciones, platoEditableEnOrdenes, resolverPartesComplementos } from '../utils/platoGuarniciones';
 import { hidratarUnidadesDesdeLineas, cantidadDeLinea, fusionarGuarnicionesPreseleccionadasEnLista } from '../utils/unidadesComplemento';
+import { clampCantidadPlato, MAX_CANTIDAD_PLATO } from '../utils/cantidadPlato';
 import { platoRequiereNumeroSerie, numeroSerieEsValido, normalizarNumeroSerie } from '../utils/numeroSeriePlato';
 import { mismaVariantePlato, esSeleccionVariantePlato } from '../utils/variantePlato';
 import { platoRequiereModalAlSumar, platoRequiereModalOp, ultimaLineaDelPlato, lineasDelPlatoEnCarrito, cantidadTotalDelPlato, platoCoincideBusqueda, expandirFilasBuscadorPlatos, ordenarPlatosPorCodigoBusqueda, categoriasDePlato, platoEsDeCategoria } from '../utils/platoBuscador';
@@ -1308,12 +1309,12 @@ const ComandaDetalleScreen = ({ route, navigation }) => {
   );
 
   const handleAgregarPlato = (plato, cantidadPlatos = 1) => {
-    const n = Math.max(1, Math.min(99, Number(cantidadPlatos) || 1));
+    const n = clampCantidadPlato(cantidadPlatos);
     if (!platoRequiereModalAlSumar(plato) && platoRequiereModalOp(plato)) {
       const ultima = ultimaLineaDelPlato(platosEditados, plato, tipoServicioMenuEdicion(), { exacto: true });
       if (ultima) {
         const next = platosEditados.map((p) =>
-          p === ultima ? { ...p, cantidad: Math.min(99, (p.cantidad || 1) + n) } : p
+          p === ultima ? { ...p, cantidad: Math.min(MAX_CANTIDAD_PLATO, (p.cantidad || 1) + n) } : p
         );
         platosEditadosRef.current = next;
         setPlatosEditados(next);
@@ -1414,7 +1415,7 @@ const ComandaDetalleScreen = ({ route, navigation }) => {
 
   // Función para agregar un plato sin complementos
   const agregarPlatoSinComplementos = (plato, complementosSeleccionados = [], notaEspecial = '', precioUnitarioV3 = null, extraComplementosV3 = null, cantidadPlatos = 1, tipoServicioOverride = null, metaVariante = null) => {
-    const n = Math.max(1, Math.min(99, Number(cantidadPlatos) || 1));
+    const n = clampCantidadPlato(cantidadPlatos);
     const tipoServicio = (esMesaEspecial(mesa) || esMesaInvitados(mesa))
       ? 'mesa'
       : esSeleccionSinMesa(mesa)
@@ -1481,7 +1482,7 @@ const ComandaDetalleScreen = ({ route, navigation }) => {
     if (existsWithSameComplements) {
       const index = platosEditadosRef.current.indexOf(existsWithSameComplements);
       const next = platosEditadosRef.current.map((p, i) =>
-        i === index ? { ...p, cantidad: Math.max(1, Math.min(99, (p.cantidad || 1) + n)) } : p
+        i === index ? { ...p, cantidad: clampCantidadPlato((p.cantidad || 1) + n) } : p
       );
       platosEditadosRef.current = next;
       setPlatosEditados(next);
@@ -1537,7 +1538,7 @@ const ComandaDetalleScreen = ({ route, navigation }) => {
               complementos: fusionarGuarnicionesPreseleccionadasEnLista(catalogo, p.complementos),
             }))
           : _partes;
-        const n = Math.max(1, Math.min(99, Number(_cantidadPlatos) || linea.cantidad || 1));
+        const n = clampCantidadPlato(Number(_cantidadPlatos) || linea.cantidad || 1);
         const partes = resolverPartesComplementos(linea, compsIn, n, partesIn);
         const parte = partes[0] || { complementos: compsIn, cantidad: n };
         const afectan = linea.complementosAfectanPrecio !== false;
@@ -1607,7 +1608,7 @@ const ComandaDetalleScreen = ({ route, navigation }) => {
       return;
     }
     if (platoParaComplementar) {
-      const n = Math.max(1, Math.min(99, Number(_cantidadPlatos) || 1));
+      const n = clampCantidadPlato(_cantidadPlatos);
       const partes = resolverPartesComplementos(platoParaComplementar, complementosSeleccionados, n, _partes);
       const afectan = platoParaComplementar.complementosAfectanPrecio !== false;
       const serie = normalizarNumeroSerie(numeroSerie);
