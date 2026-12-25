@@ -59,6 +59,9 @@ const FilaPlatoCompacta = ({
   const alertaOn = esSalio && !esAnulado && prefs?.estilo !== 'apagado';
   const bordeAlerta = alertaOn ? pal.chip : estilosAplicar.borde;
   const esEntregaAuto = estilosAplicar.textoEstado === 'ENTREGA AUTO';
+  const esEntregadoVisual = !esAnulado && (
+    esEntregaAuto || String(estilosAplicar.textoEstado || '').startsWith('ENTREGADO')
+  );
 
   return (
     <FilaDestelloCaja
@@ -99,7 +102,7 @@ const FilaPlatoCompacta = ({
                 key={i}
                 style={{
                   fontSize: 11,
-                  color: '#6B7280',
+                  color: esEntregadoVisual ? '#000000' : '#6B7280',
                   fontStyle: 'italic',
                   lineHeight: 16,
                 }}
