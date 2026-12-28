@@ -100,7 +100,8 @@ export function datosRasterDesdeTicket(datos) {
   };
 }
 
-async function imprimirRasterListo({ rasterizar, datos, esPrueba }) {
+async function imprimirRasterListo({ rasterizar, datos, esPrueba, timeoutMs }) {
+  const optsEpos = timeoutMs ? { timeoutMs } : {};
   const cfg = await ipsParaImprimir();
   let detenerCaja = cfg.detenerCaja === true;
   let detenerCocina = cfg.detenerCocina === true;
@@ -141,10 +142,10 @@ async function imprimirRasterListo({ rasterizar, datos, esPrueba }) {
           try {
             await imprimirEposPorServidor(job.ip, job.xml);
           } catch {
-            await imprimirEposEnIp(job.ip, job.xml);
+            await imprimirEposEnIp(job.ip, job.xml, optsEpos);
           }
         } else {
-          await imprimirEposEnIp(job.ip, job.xml);
+          await imprimirEposEnIp(job.ip, job.xml, optsEpos);
         }
         return { ...job, ok: true };
       } catch (e) {
@@ -171,6 +172,7 @@ export async function imprimirTicketsMozoYCocina({
   mesa = null,
   incluirPagados = false,
   configMoneda = null,
+  timeoutMs = null,
 }) {
   const datos = datosImpresionTicket({
     comandas,
@@ -188,7 +190,7 @@ export async function imprimirTicketsMozoYCocina({
     return;
   }
   const esPrueba = (comandas || []).some((c) => c?.esPrueba === true) || datos.esPrueba === true;
-  await imprimirRasterListo({ rasterizar, datos, esPrueba });
+  await imprimirRasterListo({ rasterizar, datos, esPrueba, timeoutMs });
 }
 
 /** Imprime una foto ya armada (eliminados o una letra del historial). */

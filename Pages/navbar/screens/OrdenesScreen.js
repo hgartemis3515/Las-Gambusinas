@@ -1541,6 +1541,7 @@ const OrdenesScreen = ({ route }) => {
           mesa: doc.mesas || mesaActualizada,
           incluirPagados: false,
           configMoneda,
+          timeoutMs: 3000,
         });
       } catch (e) {
         Alert.alert('Impresión', e?.message || 'La orden se envió, pero no se pudo imprimir.');
@@ -1548,6 +1549,9 @@ const OrdenesScreen = ({ route }) => {
     };
 
     const finalizarEnvioExitoso = async (creada) => {
+      // El overlay suelta al confirmar el POST. La impresión sigue en esta pantalla
+      // porque el raster del ticket vive aquí; si falla, el aviso se mantiene.
+      setMostrarOverlayCarga(false);
       await imprimirTrasEnvio(creada);
       const esEnvioReserva = !!(reservaActiva || creada?.origenReserva);
       if (!esSinMesaOrden && mesaActualizada?._id) {
